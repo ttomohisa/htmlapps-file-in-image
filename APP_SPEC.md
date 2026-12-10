@@ -212,15 +212,15 @@ CPU-heavy adaptive image analysis, embedding, and extraction run in an embedded 
 
 - Hide the informational page footer and local-processing badge at the existing smartphone breakpoint (520px and below). The badge remains visible above that breakpoint; functional actions are unchanged.
 - Help first displays concise Embed/Extract instructions, local-processing privacy, and warnings that PNG conversion/editing may destroy the payload, an unencrypted payload can be recovered by a recipient, and the password is required again for recovery. Format/size and capacity, compression, placement, SHA-256 self-check, legacy compatibility, clear-selection behavior, AES-256-GCM, offline operation, and MIT/third-party attribution remain readable in native keyboard-accessible disclosure sections. Reopening Help resets its internal scroll and disclosure state.
-- Build information is the last item inside Help’s scrollable body and remains available at every width. Preserve its native details/summary, unique build-value IDs, and Japanese/English labels. Keyboard activation inside Help is not a backdrop click.
+- App information (version, UTC build time, MIT license and notices) is the last item inside Help’s scrollable body and remains available at every width. Preserve its native details/summary, unique build-value IDs, and Japanese/English labels. Keyboard activation inside Help is not a backdrop click.
 - Keep the existing “Fully local processing” translation of 完全ローカル処理; unrelated privacy/footer wording is unchanged.
 
 Stable UI requirements include:
 
 - no horizontal scrolling at narrow smartphone widths
 - The header language button shows the target language: `EN` in Japanese and `JA` in English. Its accessible name and matching tooltip are `英語に切り替え` / `Switch to Japanese`.
-- The header version is `v` followed by the numeric `app.config.json` version (`vx.x.x`). Preserve responsive header visibility and the `完全ローカル処理` / `Fully local processing` badge wording (desktop/tablet visible; phone-width hidden).
-- At widths up to 420 px, the app name and version may wrap without clipping. The existing language and Help controls must not shrink; wider-screen header styling is retained.
+- The version is omitted from the header and shown as `vx.x.x` in App information and the footer. Preserve the `完全ローカル処理` / `Fully local processing` badge wording (desktop/tablet visible; phone-width hidden).
+- At widths up to 420 px, the app name may wrap without clipping. The existing language and Help controls must not shrink; wider-screen header styling is retained.
 - Only a native-modal Help dialog locks both document scrolling elements; a non-modal dialog does not activate the lock. Its existing flex shell keeps the header separate from the internally scrolling body, including short viewports and bottom safe areas. Close, Esc, and backdrop dismissal restore normal page scrolling through the dialog state.
 - approximately 44 px primary touch targets
 - safe-area-aware header/footer/dialog layout
@@ -260,9 +260,9 @@ It verifies:
 
 Selection regression runs the production application script with synthetic DOM, image/canvas, and Worker scheduling doubles. It covers independent overlaps, same-input replacement, Clear while selected/loading, error ownership, focus/localization, capacity/password validation, stale embedding/self-verification, and encrypted/unencrypted recovery. Native Web Crypto, GZIP, and unchanged Worker placement code run in these tests. They are source-level tests, not browser or native-PNG QA.
 
-`scripts/check-header-regression.mjs` executes the complete production script against a synthetic DOM boundary. It checks the EN / JA action target, matching localized accessible name and tooltip, repeated real clicks, saved-language reload, denied storage, canonical patch version, and unchanged local-processing badge. Run it directly, optionally passing either generated HTML variant. It does not claim browser layout coverage.
+`scripts/check-header-regression.mjs` executes the complete production script against a synthetic DOM boundary. It checks the EN / JA action target, matching localized accessible name and tooltip, repeated real clicks, saved-language reload, denied storage, version parity in App information and the footer, and unchanged local-processing badge. Run it directly, optionally passing either generated HTML variant. It does not claim browser layout coverage.
 
-`scripts/check-layout-regression.mjs` checks CSS/markup contracts for the Help-only document lock, <=420 px title/version wrapping and nonshrinking controls, the existing bounded Help flex shell, 44 px controls, and unchanged shield/check privacy badge. Header regression also checks the bilingual Help scrolling explanation. Both scripts accept readable HTML or a self-extract wrapper and inspect the decoded application; the repository check runs them on source and, after building, root/readable/self-extract artifacts. These are not native geometry, wheel/touch, focus, or loaded-file acceptance tests.
+`scripts/check-layout-regression.mjs` checks CSS/markup contracts for the Help-only document lock, <=420 px title wrapping and nonshrinking controls, the existing bounded Help flex shell, 44 px controls, and unchanged shield/check privacy badge. Header regression also checks the bilingual Help scrolling explanation. Both scripts accept readable HTML or a self-extract wrapper and inspect the decoded application; the repository check runs them on source and, after building, root/readable/self-extract artifacts. These are not native geometry, wheel/touch, focus, or loaded-file acceptance tests.
 
 GitHub validation and Pages deployment pin Node.js 24 before repository checks.
 
@@ -280,7 +280,7 @@ v1.0.4 release artifacts must satisfy:
 
 - repository check passes
 - format, selection, header, and layout regressions pass
-- native desktop/narrow/short-viewport Help checks cover outside-wheel page locking, internal last-item reachability, close/Esc/backdrop behavior, and focus return; verify both languages and unclipped title/version at 320 px
+- native desktop/narrow/short-viewport Help checks cover outside-wheel page locking, internal last-item reachability, close/Esc/backdrop behavior, and focus return; verify both languages and unclipped title at 320 px
 - main file flows and generated-file integrity remain separate release checks, not implied by empty-state/Help/header audit coverage
 - readable standalone verification passes
 - self-extract verification passes

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Remove the header version badge. Group version, build time and licenses in About this app and align the desktop footer with Large Print Tiler.
+
 ## [1.0.4] - 2026-11-11
 
 - Hide the informational footer at 520px and below and move existing build details to the end of Help, available at every width.

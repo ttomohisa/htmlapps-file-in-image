@@ -45,7 +45,7 @@ test('only a modal Help dialog locks both document scrolling elements', () => {
   assert.notEqual(rule('body').overflow, 'hidden');
 });
 
-test('at 420px and below title/version wrap without clipping or shrinking the actions', () => {
+test('at 420px and below title can wrap without clipping or shrinking the actions', () => {
   const narrow = block('@media (max-width: 420px)');
   const name = rule('.brand-name', narrow);
   assert.equal(name.display, 'flex');
@@ -55,10 +55,7 @@ test('at 420px and below title/version wrap without clipping or shrinking the ac
   const title = rule('#brandName', narrow);
   assert.equal(title['min-width'], '0');
   assert.equal(title['overflow-wrap'], 'anywhere');
-  const version = rule('.version-badge', narrow);
-  assert.equal(version.flex, '0 0 auto');
-  assert.equal(version['margin-left'], '0');
-  assert.equal(version['white-space'], 'nowrap');
+  assert.doesNotMatch(html, /versionBadge|version-badge/);
   assert.equal(rule('.header-actions', narrow).flex, '0 0 auto');
   assert.equal(rule('.header-actions > button', narrow).flex, '0 0 auto');
   // The existing wider-screen presentation remains unchanged.
@@ -120,8 +117,8 @@ test('build information is the final Help body item with unique native disclosur
   const main = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1] || '';
   const help = html.match(/<dialog id="helpDialog"[^>]*>([\s\S]*?)<\/dialog>/)?.[1] || '';
   assert.doesNotMatch(main, /data-i18n="buildInfo"/);
-  assert.match(help, /<section class="info-section">\s*<details><summary data-i18n="buildInfo">[\s\S]*?<\/details>\s*<\/section>\s*<!-- APP:HELP:END -->\s*<\/div>\s*$/);
-  for (const id of ['buildVersion', 'builtAt', 'dependencyCount']) assert.equal(html.split(`id="${id}"`).length, 2, id);
+  assert.match(help, /<section class="info-section">\s*<details class="build-details">\s*<summary>[\s\S]*?<span data-i18n="buildInfo">[\s\S]*?<\/details>\s*<\/section>\s*<!-- APP:HELP:END -->\s*<\/div>\s*$/);
+  for (const id of ['buildVersion', 'builtAt', 'appLicenseText', 'footerVersion']) assert.equal(html.split(`id="${id}"`).length, 2, id);
   assert.doesNotMatch(css, /\.info-section\s*\{[^}]*display:\s*none/, 'build details remain available on phones');
 });
 

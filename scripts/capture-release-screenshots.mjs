@@ -1,11 +1,12 @@
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import os from 'node:os';
 
 const root = resolve(import.meta.dirname, '..');
 const appPath = resolve(root, 'dist', 'index.html');
+const version = JSON.parse(readFileSync(resolve(root, 'app.config.json'), 'utf8')).version;
 const outputDir = resolve(root, 'artifacts', 'release-screenshots');
 if (!existsSync(appPath)) throw new Error('dist/index.html is missing.');
 rmSync(outputDir, { recursive: true, force: true });
@@ -153,15 +154,15 @@ async function capture({ name, language, width, height, mobile, port }) {
     await browser.cdp.evaluate('scrollTo(0,0)');
     await delay(150);
 
-    const metrics = await browser.cdp.evaluate("({innerWidth,innerHeight,clientWidth:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth,bodyScrollWidth:document.body.scrollWidth,language:document.documentElement.lang,version:document.querySelector('#versionBadge')?.textContent||''})");
+    const metrics = await browser.cdp.evaluate("({innerWidth,innerHeight,clientWidth:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth,bodyScrollWidth:document.body.scrollWidth,language:document.documentElement.lang,hasHeaderVersion:!!document.querySelector('#versionBadge'),version:document.querySelector('#footerVersion')?.textContent||''})");
     if (metrics.innerWidth !== width) {
       throw new Error(name + ': expected CSS viewport ' + width + ', got ' + metrics.innerWidth);
     }
     if (metrics.scrollWidth > metrics.clientWidth + 1 || metrics.bodyScrollWidth > metrics.clientWidth + 1) {
       throw new Error(name + ': horizontal overflow: client=' + metrics.clientWidth + ', html=' + metrics.scrollWidth + ', body=' + metrics.bodyScrollWidth);
     }
-    if (metrics.version.trim() !== 'v1.0.0') {
-      throw new Error(name + ': unexpected version badge ' + metrics.version);
+    if (metrics.hasHeaderVersion || metrics.version.trim() !== 'v' + version) {
+      throw new Error(name + ': unexpected header or footer version ' + metrics.version);
     }
 
     const screenshot = await browser.cdp.command('Page.captureScreenshot', {
