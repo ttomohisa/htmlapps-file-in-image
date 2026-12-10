@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Remove format-version details from Help and show the privacy note as plain text. Existing PNG compatibility is unchanged.
 - Remove duplicate headings from the visible workspace, hide drag-and-drop copy on phones, and align the file picker icon’s folded corner.
 - Remove the header version badge. Group version, build time and licenses in About this app and align the desktop footer with Large Print Tiler.
 

@@ -86,7 +86,12 @@ async function main() {
               await page.keyboard.press('Enter');
               assert.equal(await disclosures.nth(i).getAttribute('open'), '', label + ': keyboard disclosure opens');
             }
-            assert.equal(await page.locator('#helpDialog [data-i18n="helpNoteFormat"]').isVisible(), true, label + ': legacy format detail retained');
+            assert.equal(await page.locator('#helpDialog [data-i18n="helpNoteFormat"]').count(), 0, label + ': no technical format version copy');
+            const privacy = await page.locator('#helpDialog .help-privacy').evaluate(el => {
+              const css = getComputedStyle(el);
+              return [css.borderLeftWidth, css.backgroundColor];
+            });
+            assert.deepEqual(privacy, ['0px', 'rgba(0, 0, 0, 0)'], label + ': privacy is plain text, not a callout');
             assert.equal(await page.locator('#helpDialog [data-i18n="helpNoteEncryption"]').isVisible(), true, label + ': encryption algorithm retained');
             assert.equal(await page.locator('#appLicenseText').isVisible(), true, label + ': MIT attribution retained');
             assert.equal(await page.locator('#helpDialog .help-license-links a').count(), 2, label + ': full license and notices');
