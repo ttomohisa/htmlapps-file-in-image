@@ -42,6 +42,16 @@ async function main() {
 
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), label + ': page width');
 
+            assert.equal(await page.locator('#heroTitle').evaluate(el => el.getBoundingClientRect().width), 1, label + ': semantic hero is not visually displayed');
+            assert.equal(await page.locator('#embedPanel h2').evaluate(el => el.getBoundingClientRect().width), 1, label + ': redundant embed heading is not visually displayed');
+            for (const key of ['dropImage', 'dropFile']) {
+              assert.equal(await page.locator('#embedPanel [data-i18n="' + key + '"]').isVisible(), width > 767, label + ': desktop-only drop instructions');
+            }
+            assert.equal(await page.locator('#choosePayloadButton').isVisible(), true, label + ': file chooser remains available');
+            await page.locator('#extractTab').click();
+            assert.equal(await page.locator('#extractPanel [data-i18n="dropEncoded"]').isVisible(), width > 767, label + ': desktop-only PNG drop instructions');
+            assert.equal(await page.locator('#extractPanel [data-i18n="chooseEncoded"]').isVisible(), true, label + ': PNG chooser remains available');
+            await page.locator('#embedTab').click();
             await page.locator('#helpButton').click();
             const body = page.locator('#helpDialog .dialog-body');
             assert.ok(await body.evaluate(el => Boolean(el.lastElementChild.querySelector('summary [data-i18n="buildInfo"]'))), label);

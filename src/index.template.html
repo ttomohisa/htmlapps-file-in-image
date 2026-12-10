@@ -62,8 +62,7 @@
     .header-icon-button svg { width: 20px; height: 20px; }
     .main { width: min(1120px,100%); margin: 0 auto; padding: 22px clamp(14px,2.8vw,30px) 54px; }
     .page-intro { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding: 0 2px 18px; }
-    .page-intro h1 { margin: 0; font-size: clamp(21px,3vw,27px); line-height: 1.3; letter-spacing: -.025em; }
-    .page-intro p { margin: 5px 0 0; max-width: 760px; color: var(--muted); font-size: 13px; }
+    .page-intro p { margin: 0; max-width: 760px; color: var(--muted); font-size: 13px; }
     .local-badge { display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto; margin-top: 3px; padding: 7px 0; border: 0; border-radius: 0; color: var(--accent); background: transparent; font-size: 12px; font-weight: 500; white-space: nowrap; }
     .local-badge svg { width: 15px; height: 15px; }
     .mode-tabs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); width: min(420px,100%); gap: 4px; margin: 0 0 16px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-muted); }
@@ -94,6 +93,9 @@
     .drop-empty svg { width: 28px; height: 28px; color: var(--accent); }
     .drop-empty strong { font-size: 14px; }
     .drop-empty span { color: var(--muted); font-size: 12px; }
+    @media (max-width: 767px), (pointer: coarse) and (max-height: 600px) {
+      .drop-empty .drop-desktop-copy { display: none; }
+    }
     .file-picker { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
     .button { min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); font-weight: 700; cursor: pointer; transition: border-color .16s ease,background .16s ease,transform .16s ease; }
     .button:hover:not(:disabled) { border-color: var(--line-strong); background: var(--surface-hover); }
@@ -294,7 +296,7 @@
   <main class="main">
     <section class="page-intro" aria-labelledby="heroTitle">
       <div>
-        <h1 id="heroTitle" data-i18n="introTitle">画像にファイルを埋め込む</h1>
+        <h1 class="sr-only" id="heroTitle" data-i18n="introTitle">画像にファイルを埋め込む</h1>
         <p data-i18n="lead">任意の1ファイルを画像の画素へ埋め込み、生成したPNGから元のファイルを取り出せます。</p>
       </div>
       <div class="local-badge">
@@ -312,7 +314,7 @@
     <section class="workspace workflow-panel" id="embedPanel" role="tabpanel" aria-labelledby="embedTab">
       <div class="workspace-head">
         <div>
-          <h2 data-i18n="embedTitle">画像の中にファイルを入れる</h2>
+          <h2 class="sr-only" data-i18n="embedTitle">画像の中にファイルを入れる</h2>
           <p data-i18n="embedBody">画像とファイルを選ぶと、埋め込める容量を確認できます。</p>
         </div>
       </div>
@@ -324,7 +326,7 @@
             <input class="file-picker" id="carrierFallbackInput" type="file" hidden>
             <div class="drop-empty" id="carrierEmpty">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m5 17 5-5 4 4 2-2 3 3"/></svg>
-              <strong data-i18n="dropImage">画像をここにドロップ</strong><span data-i18n="orChoose">または</span><button class="button subtle drop-choose-button" id="chooseCarrierButton" type="button" data-file-picker-button data-i18n="chooseCarrier">画像を選択</button><button type="button" id="carrierFallbackButton" class="file-fallback-button" data-i18n="fileFallback">ファイルから選択</button>
+              <strong class="drop-desktop-copy" data-i18n="dropImage">画像をここにドロップ</strong><span class="drop-desktop-copy" data-i18n="orChoose">または</span><button class="button subtle drop-choose-button" id="chooseCarrierButton" type="button" data-file-picker-button data-i18n="chooseCarrier">画像を選択</button><button type="button" id="carrierFallbackButton" class="file-fallback-button" data-i18n="fileFallback">ファイルから選択</button>
             </div>
             <div class="file-summary" id="carrierSummary" hidden>
               <div class="file-summary-main"><img class="thumb" id="carrierThumb" alt=""><div class="file-copy"><span class="file-name" id="carrierName"></span><div class="file-meta" id="carrierMeta"></div></div></div>
@@ -344,11 +346,11 @@
           <div class="drop-zone" id="payloadDropZone">
             <input class="file-picker" id="payloadInput" type="file">
             <div class="drop-empty" id="payloadEmpty">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l4 4v16H6z"/><path d="M14 2v5h5"/><path d="M9 13h6M9 17h4"/></svg>
-              <strong data-i18n="dropFile">ファイルをここにドロップ</strong><span data-i18n="orChoose">または</span><button class="button subtle drop-choose-button" id="choosePayloadButton" type="button" data-file-picker-button data-i18n="choosePayload">埋め込むファイルを選択</button>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 13h6M9 17h4"/></svg>
+              <strong class="drop-desktop-copy" data-i18n="dropFile">ファイルをここにドロップ</strong><span class="drop-desktop-copy" data-i18n="orChoose">または</span><button class="button subtle drop-choose-button" id="choosePayloadButton" type="button" data-file-picker-button data-i18n="choosePayload">埋め込むファイルを選択</button>
             </div>
             <div class="file-summary" id="payloadSummary" hidden>
-              <div class="file-summary-main"><div class="file-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l4 4v16H6z"/><path d="M14 2v5h5"/></svg></div><div class="file-copy"><span class="file-name" id="payloadName"></span><div class="file-meta" id="payloadMeta"></div></div></div>
+              <div class="file-summary-main"><div class="file-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg></div><div class="file-copy"><span class="file-name" id="payloadName"></span><div class="file-meta" id="payloadMeta"></div></div></div>
               <button class="button subtle" id="replacePayloadButton" type="button" data-i18n="replace">変更</button>
             </div>
           </div>
@@ -396,7 +398,7 @@
       <div class="drop-zone" id="extractDropZone">
         <input class="file-picker" id="extractInput" type="file" accept="image/png">
         <input class="file-picker" id="extractFallbackInput" type="file" hidden>
-        <div class="drop-empty" id="extractEmpty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8M8 13h5"/><path d="m14 16 2 2 4-5"/></svg><strong data-i18n="dropEncoded">埋め込み済みPNGをここにドロップ</strong><span data-i18n="orChoose">または</span><button class="button subtle drop-choose-button" type="button" data-file-picker-button data-i18n="chooseEncoded">埋め込み済みPNGを選択</button><button type="button" id="extractFallbackButton" class="file-fallback-button" data-i18n="fileFallback">ファイルから選択</button></div>
+        <div class="drop-empty" id="extractEmpty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8M8 13h5"/><path d="m14 16 2 2 4-5"/></svg><strong class="drop-desktop-copy" data-i18n="dropEncoded">埋め込み済みPNGをここにドロップ</strong><span class="drop-desktop-copy" data-i18n="orChoose">または</span><button class="button subtle drop-choose-button" type="button" data-file-picker-button data-i18n="chooseEncoded">埋め込み済みPNGを選択</button><button type="button" id="extractFallbackButton" class="file-fallback-button" data-i18n="fileFallback">ファイルから選択</button></div>
         <div class="file-summary" id="extractSummary" hidden><div class="file-summary-main"><img class="thumb" id="extractThumb" alt=""><div class="file-copy"><span class="file-name" id="extractImageName"></span><div class="file-meta" id="extractImageMeta"></div></div></div><button class="button subtle" id="replaceExtractButton" type="button" data-i18n="replace">変更</button></div>
       </div>
       <div class="protection-box" id="extractPasswordBox" hidden>
