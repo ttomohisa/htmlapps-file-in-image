@@ -100,6 +100,19 @@ async function tamperedPng(page, png, kind) {
   }, {base64: png.toString('base64'), kind});
   return Buffer.from(array);
 }
+async function assertCompactMobileSaveForm(page, selector) {
+  const layout = await page.locator(selector).evaluate(input => {
+    const field = input.closest('.export-field');
+    const control = input.closest('.filename-control').getBoundingClientRect();
+    const label = field.querySelector('.export-label').getBoundingClientRect();
+    const save = field.nextElementSibling.getBoundingClientRect();
+    return { inputHeight: input.getBoundingClientRect().height, fieldHeight: field.getBoundingClientRect().height,
+      labelGap: control.top - label.bottom, buttonGap: save.top - control.bottom };
+  });
+  assert.ok(layout.fieldHeight < 85 && layout.inputHeight >= 44 &&
+    layout.labelGap >= 0 && layout.labelGap <= 8 && layout.buttonGap >= 0 && layout.buttonGap <= 12,
+    `Mobile filename and save button should be compact and tappable: ${JSON.stringify(layout)}`);
+}
 async function realRoundTrip(browser, file, { encrypted = false, phone = false, mimeLess = false, carrierMime = 'image/png', fileBytes = payload, compression = null } = {}) {
   const context = await browser.newContext({
     acceptDownloads: true, locale: 'ja-JP',
@@ -133,6 +146,7 @@ async function realRoundTrip(browser, file, { encrypted = false, phone = false, 
     await page.locator('#embedButton').click();
     await page.locator('#embedResult').waitFor({ state: 'visible', timeout: 120_000 });
     assert.match(await page.locator('#selfVerifyResult').innerText(), /SHA-256/);
+    if (phone) await assertCompactMobileSaveForm(page, '#outputFilename');
     await page.locator('#outputFilename').fill('画像にファイル');
     const png = await save(page, '#savePngButton');
     assert.equal(png.name, '画像にファイル.png');
@@ -148,6 +162,7 @@ async function realRoundTrip(browser, file, { encrypted = false, phone = false, 
     await page.locator('#extractButton').click();
     await page.locator('#extractResult').waitFor({ state: 'visible', timeout: 120_000 });
     assert.equal(await page.locator('#recoveredOriginalName').innerText(), '日本語 データ.bin');
+    if (phone) await assertCompactMobileSaveForm(page, '#recoveredFilename');
     const recovered = await save(page, '#saveRecoveredButton');
     assert.equal(recovered.name, '日本語 データ.bin');
     assert.deepEqual(recovered.data, fileBytes, 'native downloaded payload is byte-exact');

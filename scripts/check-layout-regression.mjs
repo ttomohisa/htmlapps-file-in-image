@@ -132,3 +132,9 @@ test('keyboard activation inside Help stays open while backdrop clicks still dis
   click(dialog, {target:dialog,clientX:0,clientY:0});
   assert.equal(dialog.open, false, 'real backdrop remains dismissible');
 });
+
+test('stacked save forms size the filename field to its contents', () => {
+  const stacked = block('@media (max-width: 760px)');
+  assert.match(rule('.action-row,.export-row', stacked)['flex-direction'], /^column$/);
+  assert.equal(rule('.export-field', stacked).flex, '0 1 auto');
+});

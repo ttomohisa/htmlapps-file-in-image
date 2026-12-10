@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Keep the filename field compact above the save button on narrow screens, for both PNG export and file recovery.
 
 - Make mobile image and PNG selection the primary action, with Choose from files kept as a separate fallback. Prevent the fallback from reopening the filtered photo picker.
 - Remove format-version details from Help and show the privacy note as plain text. Existing PNG compatibility is unchanged.

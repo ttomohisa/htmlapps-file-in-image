@@ -226,6 +226,7 @@ Stable UI requirements include:
 - approximately 44 px primary touch targets
 - safe-area-aware header/footer/dialog layout
 - 16 px mobile password/filename inputs
+- stacked save forms keep filename fields at content height with a 44 px minimum input target
 - long filename handling
 - compact selected-file drop zones with replacement Drag & Drop
 - accept PNG extraction inputs whose File MIME type is unknown/empty, while rejecting explicitly non-PNG types
