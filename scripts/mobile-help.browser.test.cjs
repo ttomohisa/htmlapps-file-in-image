@@ -48,9 +48,21 @@ async function main() {
               assert.equal(await page.locator('#embedPanel [data-i18n="' + key + '"]').isVisible(), width > 767, label + ': desktop-only drop instructions');
             }
             assert.equal(await page.locator('#choosePayloadButton').isVisible(), true, label + ': file chooser remains available');
+            assert.equal(await page.locator('#carrierFallbackButton').isVisible(), width <= 767, label + ': fallback availability');
+            if (width <= 767) {
+              assert.equal(await page.locator('#carrierFallbackButton').evaluate(el => getComputedStyle(el).textDecorationLine), 'underline', label + ': fallback looks like a secondary link');
+              assert.ok((await page.locator('#carrierFallbackButton').boundingBox()).height >= 44, label + ': fallback retains a 44px touch target');
+              assert.notEqual(await page.locator('#chooseCarrierButton').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)', label + ': image chooser retains a button surface');
+            }
             await page.locator('#extractTab').click();
             assert.equal(await page.locator('#extractPanel [data-i18n="dropEncoded"]').isVisible(), width > 767, label + ': desktop-only PNG drop instructions');
             assert.equal(await page.locator('#extractPanel [data-i18n="chooseEncoded"]').isVisible(), true, label + ': PNG chooser remains available');
+            assert.equal(await page.locator('#extractFallbackButton').isVisible(), width <= 767, label + ': fallback availability');
+            if (width <= 767) {
+              assert.equal(await page.locator('#extractFallbackButton').evaluate(el => getComputedStyle(el).textDecorationLine), 'underline', label + ': fallback looks like a secondary link');
+              assert.ok((await page.locator('#extractFallbackButton').boundingBox()).height >= 44, label + ': fallback retains a 44px touch target');
+              assert.notEqual(await page.locator('#extractEmpty [data-file-picker-button]').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)', label + ': image chooser retains a button surface');
+            }
             await page.locator('#embedTab').click();
             await page.locator('#helpButton').click();
             const body = page.locator('#helpDialog .dialog-body');

@@ -55,7 +55,7 @@
     .dialog-close { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 9px; background: transparent; cursor: pointer; }
     .dialog-close svg { width: 18px; height: 18px; }
     .file-fallback-button { display: none; }
-    @media (max-width: 767px), (pointer: coarse) and (max-height: 600px) { .file-fallback-button { display: block; width: 100%; margin-top: 8px; padding: 10px; border: 0; background: transparent; color: var(--accent); font-size: 13px; font-weight: 650; min-height: 44px; cursor: pointer; } }
+
     .icon-button:hover { border-color: var(--line-strong); background: var(--surface-hover); }
     .header-icon-button { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--muted); }
     .header-icon-button:hover { background: transparent; color: var(--text); }
@@ -95,6 +95,32 @@
     .drop-empty span { color: var(--muted); font-size: 12px; }
     @media (max-width: 767px), (pointer: coarse) and (max-height: 600px) {
       .drop-empty .drop-desktop-copy { display: none; }
+      #carrierEmpty, #extractEmpty { row-gap: 4px; }
+      #carrierEmpty .drop-choose-button, #extractEmpty .drop-choose-button {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+        color: var(--accent);
+      }
+      #carrierEmpty .drop-choose-button:hover, #extractEmpty .drop-choose-button:hover {
+        background: color-mix(in srgb, var(--accent) 15%, var(--surface));
+      }
+      .file-fallback-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 4px 10px;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        cursor: pointer;
+      }
+      .file-fallback-button:hover { color: var(--accent); }
     }
     .file-picker { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
     .button { min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); font-weight: 700; cursor: pointer; transition: border-color .16s ease,background .16s ease,transform .16s ease; }
@@ -1404,7 +1430,7 @@ SOFTWARE.</pre>
         setMode(mode);
         if (focusTab) $(mode==='embed'?'#embedTab':'#extractTab').focus();
       }
-      function bindDropZone(zoneId,inputId,handler) { const zone=$(zoneId),input=$(inputId),choose=zone.querySelector('[data-file-picker-button]'); choose?.addEventListener('click',e=>{e.stopPropagation();input.click();}); zone.addEventListener('click',e=>{ if (e.target.closest('button') || zone.classList.contains('has-file')) return; input.click(); }); input.addEventListener('change',()=>{ const file=input.files?.[0]; if (file) handler(file); input.value=''; }); ['dragenter','dragover'].forEach(type=>zone.addEventListener(type,e=>{e.preventDefault();zone.classList.add('is-dragover');})); ['dragleave','drop'].forEach(type=>zone.addEventListener(type,e=>{e.preventDefault();zone.classList.remove('is-dragover');})); zone.addEventListener('drop',e=>{ const file=e.dataTransfer?.files?.[0]; if (file) handler(file); }); }
+      function bindDropZone(zoneId,inputId,handler) { const zone=$(zoneId),input=$(inputId),choose=zone.querySelector('[data-file-picker-button]'); choose?.addEventListener('click',e=>{e.stopPropagation();input.click();}); zone.addEventListener('click',e=>{ if (e.target.closest('button, input[type=file]') || zone.classList.contains('has-file')) return; input.click(); }); input.addEventListener('change',()=>{ const file=input.files?.[0]; if (file) handler(file); input.value=''; }); ['dragenter','dragover'].forEach(type=>zone.addEventListener(type,e=>{e.preventDefault();zone.classList.add('is-dragover');})); ['dragleave','drop'].forEach(type=>zone.addEventListener(type,e=>{e.preventDefault();zone.classList.remove('is-dragover');})); zone.addEventListener('drop',e=>{ const file=e.dataTransfer?.files?.[0]; if (file) handler(file); }); }
 
       function syncPasswordVisibilityToggle(button) {
         const input=$(`#${button.dataset.passwordToggle}`);

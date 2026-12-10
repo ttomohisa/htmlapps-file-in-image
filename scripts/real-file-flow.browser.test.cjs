@@ -36,6 +36,12 @@ async function makeCarrier(page, { transparent = false, width = 768, height = 51
 async function selectFile(page, selector, name, mimeType, buffer) {
   await page.locator(selector).setInputFiles({ name, mimeType, buffer });
 }
+async function chooseFallback(page, button, inputId, file) {
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator(button).click()]);
+  assert.equal(await chooser.element().getAttribute('id'), inputId, 'fallback uses the general file picker');
+  assert.equal(await chooser.element().getAttribute('accept'), null, 'general file picker has no image filter');
+  await chooser.setFiles(file);
+}
 async function waitReady(page, selector, timeout = 90_000) {
   await page.waitForFunction(sel => {
     const el = document.querySelector(sel);
@@ -50,7 +56,7 @@ async function save(page, buttonId) {
   assert.ok(location, 'browser download path must exist');
   return { name: download.suggestedFilename(), data: readFileSync(location) };
 }
-async function putExtract(page, png, { mimeLess = false } = {}) {
+async function putExtract(page, png, { mimeLess = false, fallback = false } = {}) {
   await page.locator('#extractTab').click();
   if (mimeLess) {
     await page.evaluate(bytes => {
@@ -60,7 +66,8 @@ async function putExtract(page, png, { mimeLess = false } = {}) {
       input.files = transfer.files;
       input.dispatchEvent(new Event('change', { bubbles: true }));
     }, png.toString('base64'));
-  } else await selectFile(page, '#extractInput', 'embedded.png', 'image/png', png);
+  } else if (fallback) await chooseFallback(page, '#extractFallbackButton', 'extractFallbackInput', { name: 'embedded.png', mimeType: 'image/png', buffer: png });
+  else await selectFile(page, '#extractInput', 'embedded.png', 'image/png', png);
   await page.locator('#extractSummary').waitFor({ state: 'visible', timeout: 30_000 });
   // A protected image intentionally keeps Extract disabled until a password is entered.
   if (!(await page.locator('#extractPasswordBox').isVisible())) {
@@ -108,7 +115,8 @@ async function realRoundTrip(browser, file, { encrypted = false, phone = false, 
     await page.goto(pathToFileURL(path.join(root, file)).href);
     const image = await makeCarrier(page, { mimeType: carrierMime });
     const ext = carrierMime === 'image/jpeg' ? 'jpg' : carrierMime === 'image/webp' ? 'webp' : 'png';
-    await selectFile(page, '#carrierInput', '写真.' + ext, carrierMime, image);
+    if (phone) await chooseFallback(page, '#carrierFallbackButton', 'carrierFallbackInput', { name: '写真.' + ext, mimeType: carrierMime, buffer: image });
+    else await selectFile(page, '#carrierInput', '写真.' + ext, carrierMime, image);
     await selectFile(page, '#payloadInput', '日本語 データ.bin', 'application/octet-stream', fileBytes);
     await waitReady(page, '#embedButton');
     if (compression === 'gzip') assert.match(await page.locator('#payloadCompression').innerText(), /GZIP/i);
@@ -129,7 +137,7 @@ async function realRoundTrip(browser, file, { encrypted = false, phone = false, 
     const png = await save(page, '#savePngButton');
     assert.equal(png.name, '画像にファイル.png');
     assert.equal(png.data.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', 'native PNG signature');
-    await putExtract(page, png.data, { mimeLess });
+    await putExtract(page, png.data, { mimeLess, fallback: phone });
     if (encrypted) {
       await page.locator('#extractPassword').fill('incorrect');
       await page.locator('#extractButton').click();
