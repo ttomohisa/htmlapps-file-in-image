@@ -1,6 +1,6 @@
-# File in Image v0.9.0 Release Candidate Checklist
+# File in Image Release Checklist
 
-Complete these checks in real browsers/devices before v1.0.0.
+Use this checklist to verify release candidates in browsers and on physical devices.
 
 ## 1. Target environments
 
@@ -66,8 +66,8 @@ Switch between Japanese and English at least once in each major environment.
 
 ## 7. Format compatibility
 
-- [ ] New v0.9.0 BKFI version 1 output recovers
-- [ ] New v0.9.0 BKFC version 1 output recovers
+- [ ] New BKFI version 1 output recovers
+- [ ] New BKFC version 1 output recovers
 - [ ] Saved legacy mode 0 / version 0 fixture recovers
 - [ ] Saved adaptive version 0 fixture recovers
 - [ ] Unsupported future version is not interpreted as current data
@@ -113,7 +113,7 @@ Switch between Japanese and English at least once in each major environment.
 
 ## 12. Release gate
 
-Before v1.0.0:
+Before publishing:
 
 - [ ] `scripts/check-repository.ps1` passes
 - [ ] `scripts/check-format-regression.mjs` passes

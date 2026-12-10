@@ -5,7 +5,7 @@
 - **Name:** File in Image
 - **Japanese name:** 画像にファイルを埋め込む
 - **Slug:** `file-in-image`
-- **Current version:** v1.0.4
+- **Current version:** v1.0.5
 - **Repository:** `ttomohisa/htmlapps-file-in-image`
 - **Purpose:** Hide one arbitrary file inside image pixels and recover the original bytes later without uploading either file.
 - **Release artifacts:** `dist/index.html`, `dist/index.self-extract.html`, and generated repository-root `file-in-image.html`.
@@ -278,7 +278,7 @@ A successful `main` deployment build is the release gate. On pushes to `main` (n
 
 ## 14. Release acceptance
 
-v1.0.4 release artifacts must satisfy:
+Release artifacts must satisfy:
 
 - repository check passes
 - format, selection, header, and layout regressions pass
