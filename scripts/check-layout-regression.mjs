@@ -139,13 +139,15 @@ test('stacked save forms size the filename field to its contents', () => {
   assert.equal(rule('.export-field', stacked).flex, '0 1 auto');
 });
 
-test('workflow sections use dividers rather than nested frames', () => {
-  for (const selector of ['.workspace', '.step-card', '.protection-box']) {
+test('each step has one frame without decorative nested frames', () => {
+  for (const selector of ['.workspace', '.protection-box']) {
     assert.equal(rule(selector).border, '0', selector);
   }
-  assert.match(rule('.step-card + .step-card')['border-top'], /^1px solid /);
+  assert.equal(rule('.step-card').border, '1px solid var(--line)');
+  assert.equal(rule('.step-card').background, 'var(--surface)');
+  assert.match(html, /<div class="step-card extract-source">[\s\S]+id="extractDropZone"/);
   assert.equal(rule('.source-actions .button').border, '0');
-  assert.equal(rule('.result-card').border, '0');
+  assert.match(rule('.result-card').border, /^1px solid /);
   assert.equal(rule('.metric').background, 'transparent');
   assert.equal(rule('#helpDialog .help-more').border, '0');
   assert.match(rule('.drop-zone').border, /dashed/);

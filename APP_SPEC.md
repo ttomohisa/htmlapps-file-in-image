@@ -218,7 +218,7 @@ CPU-heavy adaptive image analysis, embedding, and extraction run in an embedded 
 
 Stable UI requirements include:
 
-- Separate workflow steps with dividers instead of nested frames. Keep form inputs and warnings distinct, and show metrics as compact rows on narrow screens. Keep a visible drop target on desktop.
+- Group each workflow step and the result in a single card without an outer workspace frame or separate metric boxes. Keep form inputs and warnings distinct, and show metrics as compact rows on narrow screens. Keep a visible drop target on desktop.
 - no horizontal scrolling at narrow smartphone widths
 - The header language button shows the target language: `EN` in Japanese and `JA` in English. Its accessible name and matching tooltip are `英語に切り替え` / `Switch to Japanese`.
 - The version is omitted from the header and shown as `vx.x.x` in App information and the footer. Preserve the `完全ローカル処理` / `Fully local processing` badge wording (desktop/tablet visible; phone-width hidden).
