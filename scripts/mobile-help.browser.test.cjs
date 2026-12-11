@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
-const buildSelector = 'section:has(> details > summary[data-i18n="buildInfo"])';
+const buildSelector = 'section.info-section:has(> details.build-details)';
 
 async function main() {
   const results = path.resolve(__dirname, '..', 'test-results', 'mobile-help');
@@ -42,23 +42,55 @@ async function main() {
 
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), label + ': page width');
 
+            assert.equal(await page.locator('#heroTitle').evaluate(el => el.getBoundingClientRect().width), 1, label + ': semantic hero is not visually displayed');
+            assert.equal(await page.locator('#embedPanel h2').evaluate(el => el.getBoundingClientRect().width), 1, label + ': redundant embed heading is not visually displayed');
+            for (const key of ['dropImage', 'dropFile']) {
+              assert.equal(await page.locator('#embedPanel [data-i18n="' + key + '"]').isVisible(), width > 767, label + ': desktop-only drop instructions');
+            }
+            assert.equal(await page.locator('#choosePayloadButton').isVisible(), true, label + ': file chooser remains available');
+            assert.equal(await page.locator('#carrierFallbackButton').isVisible(), width <= 767, label + ': fallback availability');
+            if (width <= 767) {
+              assert.equal(await page.locator('#carrierFallbackButton').evaluate(el => getComputedStyle(el).textDecorationLine), 'underline', label + ': fallback looks like a secondary link');
+              assert.ok((await page.locator('#carrierFallbackButton').boundingBox()).height >= 44, label + ': fallback retains a 44px touch target');
+              assert.notEqual(await page.locator('#chooseCarrierButton').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)', label + ': image chooser retains a button surface');
+            }
+            await page.locator('#extractTab').click();
+            assert.equal(await page.locator('#extractPanel [data-i18n="dropEncoded"]').isVisible(), width > 767, label + ': desktop-only PNG drop instructions');
+            assert.equal(await page.locator('#extractPanel [data-i18n="chooseEncoded"]').isVisible(), true, label + ': PNG chooser remains available');
+            assert.equal(await page.locator('#extractFallbackButton').isVisible(), width <= 767, label + ': fallback availability');
+            if (width <= 767) {
+              assert.equal(await page.locator('#extractFallbackButton').evaluate(el => getComputedStyle(el).textDecorationLine), 'underline', label + ': fallback looks like a secondary link');
+              assert.ok((await page.locator('#extractFallbackButton').boundingBox()).height >= 44, label + ': fallback retains a 44px touch target');
+              assert.notEqual(await page.locator('#extractEmpty [data-file-picker-button]').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)', label + ': image chooser retains a button surface');
+            }
+            await page.locator('#embedTab').click();
             await page.locator('#helpButton').click();
             const body = page.locator('#helpDialog .dialog-body');
-            assert.ok(await body.evaluate(el => Boolean(el.lastElementChild.querySelector('summary[data-i18n="buildInfo"]'))), label);
+            assert.ok(await body.evaluate(el => Boolean(el.lastElementChild.querySelector('summary [data-i18n="buildInfo"]'))), label);
             assert.equal(await page.locator(buildSelector).count(), 1, label);
             assert.equal(await page.locator(buildSelector).isVisible(), true, label);
-            for (const id of ['buildVersion', 'builtAt', 'dependencyCount']) assert.equal(await page.locator('#' + id).count(), 1, label);
+            for (const id of ['buildVersion', 'builtAt', 'appLicenseText', 'footerVersion']) assert.equal(await page.locator('#' + id).count(), 1, label);
+            assert.equal(await page.locator('#versionBadge').count(), 0, label);
+            assert.equal(await page.locator('.footer-link').getAttribute('href'), 'https://github.com/ttomohisa/htmlapps-file-in-image', label);
+            const about = page.locator('.build-details > summary');
+            assert.equal(await about.innerText(), language === 'ja' ? 'アプリ情報' : 'About this app', label);
+            await about.focus();
+            await page.keyboard.press('Enter');
+            assert.equal(await page.locator('.build-details').getAttribute('open'), '', label);
+            assert.equal(await page.locator('#buildVersion').innerText(), await page.locator('#footerVersion').textContent(), label);
+            assert.match(await page.locator('#builtAt').innerText(), / UTC$/, label);
             const disclosures = page.locator('#helpDialog details.help-more');
             assert.equal(await disclosures.count(), 3, label + ': format, encryption, license disclosures');
             for (const key of ['helpEmbed1', 'helpExtract3', 'helpPrivacyBody', 'helpNoteImage', 'helpNoteShare', 'helpNotePassword']) {
               assert.equal(await page.locator('#helpDialog [data-i18n="' + key + '"]').isVisible(), true, label + ': visible essential guidance ' + key);
             }
-            for (const key of ['helpNoteCapacity', 'helpNoteEncryption', 'helpLicenseBody']) {
+            assert.equal(await page.locator('#appLicenseText').isVisible(), false, label + ': license text starts collapsed');
+            for (const key of ['helpNoteCapacity', 'helpNoteEncryption']) {
               assert.equal(await page.locator('#helpDialog [data-i18n="' + key + '"]').isVisible(), false, label + ': optional details are initially closed ' + key);
             }
             const expectedHeadings = language === 'ja'
-              ? ['対応形式と詳しい注意', '暗号化について', 'ライセンス']
-              : ['Supported formats and details', 'Encryption details', 'License'];
+              ? ['対応形式と詳しい注意', '暗号化について', 'ライセンス全文']
+              : ['Supported formats and details', 'Encryption details', 'Full license text'];
             for (let i = 0; i < expectedHeadings.length; i++) {
               const summary = disclosures.nth(i).locator('summary');
               assert.equal(await summary.innerText(), expectedHeadings[i], label + ': translated disclosure summary');
@@ -66,25 +98,22 @@ async function main() {
               await page.keyboard.press('Enter');
               assert.equal(await disclosures.nth(i).getAttribute('open'), '', label + ': keyboard disclosure opens');
             }
-            assert.equal(await page.locator('#helpDialog [data-i18n="helpNoteFormat"]').isVisible(), true, label + ': legacy format detail retained');
+            assert.equal(await page.locator('#helpDialog [data-i18n="helpNoteFormat"]').count(), 0, label + ': no technical format version copy');
+            const privacy = await page.locator('#helpDialog .help-privacy').evaluate(el => {
+              const css = getComputedStyle(el);
+              return [css.borderLeftWidth, css.backgroundColor];
+            });
+            assert.deepEqual(privacy, ['0px', 'rgba(0, 0, 0, 0)'], label + ': privacy is plain text, not a callout');
             assert.equal(await page.locator('#helpDialog [data-i18n="helpNoteEncryption"]').isVisible(), true, label + ': encryption algorithm retained');
-            assert.equal(await page.locator('#helpDialog [data-i18n="helpLicenseBody"]').isVisible(), true, label + ': MIT attribution retained');
+            assert.equal(await page.locator('#appLicenseText').isVisible(), true, label + ': MIT attribution retained');
             assert.equal(await page.locator('#helpDialog .help-license-links a').count(), 2, label + ': full license and notices');
             const hrefs = await page.locator('#helpDialog .help-license-links a').evaluateAll(links => links.map(link => link.href));
             assert.ok(hrefs[0].endsWith('/LICENSE'), label + ': full license destination');
             assert.ok(hrefs[1].endsWith('/THIRD_PARTY_NOTICES.md'), label + ': third-party notices destination');
             assert.ok(await body.evaluate(el => el.scrollWidth <= el.clientWidth + 1), label + ': expanded Help width');
 
-            {
-              const summary = page.locator(buildSelector).locator('summary');
-              await summary.focus();
-              await page.keyboard.press('Enter');
-              assert.equal(await page.locator(buildSelector).locator('details').getAttribute('open'), '', label);
-              assert.notEqual(await page.locator('#buildVersion').innerText(), '—', label);
-              assert.notEqual(await page.locator('#builtAt').innerText(), '—', label);
-            }
             await body.evaluate(el => { el.scrollTop = el.scrollHeight; });
-            const finalItem = page.locator('#dependencyCount');
+            const finalItem = page.locator('[data-i18n="helpThirdPartyFile"]');
             const finalBox = await finalItem.boundingBox(), bodyBox = await body.boundingBox();
             assert.ok(finalBox && bodyBox && finalBox.y >= bodyBox.y - 1 && finalBox.y + finalBox.height <= bodyBox.y + bodyBox.height + 1, label + ': final Help item reachable');
             assert.ok(await body.evaluate(el => el.scrollWidth <= el.clientWidth + 1), label + ': Help width');

@@ -65,8 +65,8 @@ function checkHeader(app, language) {
   const label = language === 'ja' ? '英語に切り替え' : 'Switch to Japanese';
   assert.equal(button.getAttribute('aria-label'), label);
   assert.equal(button.title, label);
-  assert.equal(app.element('#versionBadge').textContent, `v${config.version}`);
-  assert.match(app.element('#versionBadge').textContent, /^v\d+\.\d+\.\d+$/);
+  assert.equal(app.element('#footerVersion').textContent, `v${config.version}`);
+  assert.match(app.element('#footerVersion').textContent, /^v\d+\.\d+\.\d+$/);
   const badge = app.attributed.find(el => el.dataset.i18n === 'localBadge');
   assert.ok(badge, 'local-processing badge exists');
   assert.equal(badge.textContent, language === 'ja' ? '完全ローカル処理' : 'Fully local processing');
@@ -98,7 +98,8 @@ for (const language of ['ja', 'en']) {
     checkHeader(app, language === 'ja' ? 'en' : 'ja');
   });
 }
-test('header and release config use the requested one-step patch version', () => {
-  assert.equal(config.version, '1.0.4');
-  assert.match(source, /id="versionBadge">v1\.0\.4<\/span>/);
+test('header omits the version badge while Help and the footer retain version information', () => {
+  assert.doesNotMatch(source, /id="versionBadge"|class="version-badge"/);
+  assert.match(source, /id="footerVersion"/);
+  assert.match(source, /id="buildVersion"/);
 });

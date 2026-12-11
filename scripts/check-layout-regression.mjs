@@ -45,7 +45,7 @@ test('only a modal Help dialog locks both document scrolling elements', () => {
   assert.notEqual(rule('body').overflow, 'hidden');
 });
 
-test('at 420px and below title/version wrap without clipping or shrinking the actions', () => {
+test('at 420px and below title can wrap without clipping or shrinking the actions', () => {
   const narrow = block('@media (max-width: 420px)');
   const name = rule('.brand-name', narrow);
   assert.equal(name.display, 'flex');
@@ -55,10 +55,7 @@ test('at 420px and below title/version wrap without clipping or shrinking the ac
   const title = rule('#brandName', narrow);
   assert.equal(title['min-width'], '0');
   assert.equal(title['overflow-wrap'], 'anywhere');
-  const version = rule('.version-badge', narrow);
-  assert.equal(version.flex, '0 0 auto');
-  assert.equal(version['margin-left'], '0');
-  assert.equal(version['white-space'], 'nowrap');
+  assert.doesNotMatch(html, /versionBadge|version-badge/);
   assert.equal(rule('.header-actions', narrow).flex, '0 0 auto');
   assert.equal(rule('.header-actions > button', narrow).flex, '0 0 auto');
   // The existing wider-screen presentation remains unchanged.
@@ -120,8 +117,8 @@ test('build information is the final Help body item with unique native disclosur
   const main = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1] || '';
   const help = html.match(/<dialog id="helpDialog"[^>]*>([\s\S]*?)<\/dialog>/)?.[1] || '';
   assert.doesNotMatch(main, /data-i18n="buildInfo"/);
-  assert.match(help, /<section class="info-section">\s*<details><summary data-i18n="buildInfo">[\s\S]*?<\/details>\s*<\/section>\s*<!-- APP:HELP:END -->\s*<\/div>\s*$/);
-  for (const id of ['buildVersion', 'builtAt', 'dependencyCount']) assert.equal(html.split(`id="${id}"`).length, 2, id);
+  assert.match(help, /<section class="info-section">\s*<details class="build-details">\s*<summary>[\s\S]*?<span data-i18n="buildInfo">[\s\S]*?<\/details>\s*<\/section>\s*<!-- APP:HELP:END -->\s*<\/div>\s*$/);
+  for (const id of ['buildVersion', 'builtAt', 'appLicenseText', 'footerVersion']) assert.equal(html.split(`id="${id}"`).length, 2, id);
   assert.doesNotMatch(css, /\.info-section\s*\{[^}]*display:\s*none/, 'build details remain available on phones');
 });
 
@@ -134,4 +131,33 @@ test('keyboard activation inside Help stays open while backdrop clicks still dis
   assert.equal(dialog.open, true, 'native summary keyboard click is not a backdrop click');
   click(dialog, {target:dialog,clientX:0,clientY:0});
   assert.equal(dialog.open, false, 'real backdrop remains dismissible');
+});
+
+test('stacked save forms size the filename field to its contents', () => {
+  const stacked = block('@media (max-width: 760px)');
+  assert.match(rule('.action-row,.export-row', stacked)['flex-direction'], /^column$/);
+  assert.equal(rule('.export-field', stacked).flex, '0 1 auto');
+});
+
+test('each step has one frame without decorative nested frames', () => {
+  for (const selector of ['.workspace', '.protection-box']) {
+    assert.equal(rule(selector).border, '0', selector);
+  }
+  assert.equal(rule('.step-card').border, '1px solid var(--line)');
+  assert.equal(rule('.step-card').background, 'var(--surface)');
+  assert.match(html, /<div class="step-card extract-source">[\s\S]+id="extractDropZone"/);
+  assert.equal(rule('.source-actions .button').border, '0');
+  assert.match(rule('.result-card').border, /^1px solid /);
+  assert.equal(rule('.metric').background, 'transparent');
+  assert.equal(rule('#helpDialog .help-more').border, '0');
+  assert.match(rule('.drop-zone').border, /dashed/);
+  const touch = block('@media (max-width: 767px), (pointer: coarse) and (max-height: 600px)');
+  assert.equal(rule('.drop-zone:not(.is-dragover)', touch)['border-color'], 'transparent');
+  assert.equal(rule('.filename-control').border, '1px solid var(--line)');
+  assert.match(rule('.warning-box').border, /^1px solid /);
+});
+
+test('embed panel retains its accessible heading without the redundant capacity intro', () => {
+  assert.match(html, /id="embedPanel"[^>]*>\s*<h2 class="sr-only" data-i18n="embedTitle">/);
+  assert.doesNotMatch(html, /data-i18n="(?:embedBody|fitWaiting)"/);
 });

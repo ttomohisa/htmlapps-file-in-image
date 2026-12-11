@@ -18,7 +18,7 @@ GitHub Pages delivers the initial HTML. After it loads, image decoding, GZIP, en
 
 ## Features
 
-The header language button shows its target (`EN` / `JA`) with a localized accessible name and tooltip. The version is displayed as `v1.0.4`. The “Fully local processing” badge remains visible on larger screens and is hidden on phone-width screens (520 px and below); Help retains the privacy explanation.
+The header language button shows its target (`EN` / `JA`) with a localized accessible name and tooltip. The version is shown in Help and in the desktop footer. The “Fully local processing” badge remains visible on larger screens and is hidden on phone-width screens (520 px and below); Help retains the privacy explanation.
 
 - **Hide one arbitrary file inside an image** — Use a PNG, JPEG, or WebP carrier and save the result as PNG.
 - **Clear either selected input** — Remove the image or payload while keeping the other input and password settings, even during loading.
@@ -27,7 +27,7 @@ The header language button shows its target (`EN` / `JA`) with a localized acces
 - **Optional password protection** — Protect the embedded data, including the original filename, with PBKDF2-HMAC-SHA-256 and AES-256-GCM.
 - **Prefer higher-detail image areas** — Adaptive 8×8 analysis prioritizes visually busy regions while keeping deterministic recovery.
 - **Verify before Save** — The generated PNG is decoded again and the original file must be recovered and SHA-256 verified before Save is enabled.
-- **Recover older File in Image output** — Stable format version 1 is written by v1.0.1 while version 0 output from v0.2.0–v0.8.0 remains readable.
+- **Recover older File in Image output** — New PNGs use format version 1. PNGs created with v0.2.0–v0.8.0 (format version 0) can still be opened.
 - **Private single-HTML operation** — Runtime dependencies are zero, `connect-src 'none'` blocks runtime network access, and Japanese/English UI is included.
 
 ## Quick start
@@ -76,7 +76,9 @@ Each password field has a show/hide button. Turning password protection off, or 
 
 ### Help and narrow screens
 
-Open Help with the question-mark button beside the language switcher. The first screen shows short Embed/Extract instructions, privacy, and essential sharing warnings. Supported formats, encryption details, the MIT license/third-party notices, and build information are available through accessible disclosure sections. Reopening Help resets scrolling and disclosures. The background page stays still while Help scrolls internally; Close, Esc, and the backdrop dismiss it. At widths up to 420 px, the app name and version may wrap while the language and Help buttons keep their existing size.
+If an image does not open from the phone’s photo picker, use **Choose from files** instead.
+
+Open Help with the question-mark button beside the language switcher. **About this app** shows the version, UTC build time, and license. The first screen shows short Embed/Extract instructions, privacy, and essential sharing warnings. Supported formats and encryption details have separate disclosure sections. Reopening Help resets scrolling and disclosures. The background page stays still while Help scrolls internally; Close, Esc, and the backdrop dismiss it. At widths up to 420 px, the app name may wrap while the language and Help buttons keep their existing size.
 
 ## What “adaptive embedding” means
 

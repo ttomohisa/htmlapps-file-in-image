@@ -36,6 +36,12 @@ async function makeCarrier(page, { transparent = false, width = 768, height = 51
 async function selectFile(page, selector, name, mimeType, buffer) {
   await page.locator(selector).setInputFiles({ name, mimeType, buffer });
 }
+async function chooseFallback(page, button, inputId, file) {
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator(button).click()]);
+  assert.equal(await chooser.element().getAttribute('id'), inputId, 'fallback uses the general file picker');
+  assert.equal(await chooser.element().getAttribute('accept'), null, 'general file picker has no image filter');
+  await chooser.setFiles(file);
+}
 async function waitReady(page, selector, timeout = 90_000) {
   await page.waitForFunction(sel => {
     const el = document.querySelector(sel);
@@ -50,7 +56,7 @@ async function save(page, buttonId) {
   assert.ok(location, 'browser download path must exist');
   return { name: download.suggestedFilename(), data: readFileSync(location) };
 }
-async function putExtract(page, png, { mimeLess = false } = {}) {
+async function putExtract(page, png, { mimeLess = false, fallback = false } = {}) {
   await page.locator('#extractTab').click();
   if (mimeLess) {
     await page.evaluate(bytes => {
@@ -60,7 +66,8 @@ async function putExtract(page, png, { mimeLess = false } = {}) {
       input.files = transfer.files;
       input.dispatchEvent(new Event('change', { bubbles: true }));
     }, png.toString('base64'));
-  } else await selectFile(page, '#extractInput', 'embedded.png', 'image/png', png);
+  } else if (fallback) await chooseFallback(page, '#extractFallbackButton', 'extractFallbackInput', { name: 'embedded.png', mimeType: 'image/png', buffer: png });
+  else await selectFile(page, '#extractInput', 'embedded.png', 'image/png', png);
   await page.locator('#extractSummary').waitFor({ state: 'visible', timeout: 30_000 });
   // A protected image intentionally keeps Extract disabled until a password is entered.
   if (!(await page.locator('#extractPasswordBox').isVisible())) {
@@ -93,6 +100,19 @@ async function tamperedPng(page, png, kind) {
   }, {base64: png.toString('base64'), kind});
   return Buffer.from(array);
 }
+async function assertCompactMobileSaveForm(page, selector) {
+  const layout = await page.locator(selector).evaluate(input => {
+    const field = input.closest('.export-field');
+    const control = input.closest('.filename-control').getBoundingClientRect();
+    const label = field.querySelector('.export-label').getBoundingClientRect();
+    const save = field.nextElementSibling.getBoundingClientRect();
+    return { inputHeight: input.getBoundingClientRect().height, fieldHeight: field.getBoundingClientRect().height,
+      labelGap: control.top - label.bottom, buttonGap: save.top - control.bottom };
+  });
+  assert.ok(layout.fieldHeight < 85 && layout.inputHeight >= 44 &&
+    layout.labelGap >= 0 && layout.labelGap <= 8 && layout.buttonGap >= 0 && layout.buttonGap <= 12,
+    `Mobile filename and save button should be compact and tappable: ${JSON.stringify(layout)}`);
+}
 async function realRoundTrip(browser, file, { encrypted = false, phone = false, mimeLess = false, carrierMime = 'image/png', fileBytes = payload, compression = null } = {}) {
   const context = await browser.newContext({
     acceptDownloads: true, locale: 'ja-JP',
@@ -106,11 +126,14 @@ async function realRoundTrip(browser, file, { encrypted = false, phone = false, 
   const label = [file, carrierMime, fileBytes.length + 'B', encrypted ? 'encrypted' : 'plain', phone ? 'phone' : 'desktop', mimeLess ? 'no-mime' : 'normal'].join(' ');
   try {
     await page.goto(pathToFileURL(path.join(root, file)).href);
+    assert.equal(await page.locator('#fitStatus').isVisible(), false, 'no waiting hint before selecting files');
     const image = await makeCarrier(page, { mimeType: carrierMime });
     const ext = carrierMime === 'image/jpeg' ? 'jpg' : carrierMime === 'image/webp' ? 'webp' : 'png';
-    await selectFile(page, '#carrierInput', '写真.' + ext, carrierMime, image);
+    if (phone) await chooseFallback(page, '#carrierFallbackButton', 'carrierFallbackInput', { name: '写真.' + ext, mimeType: carrierMime, buffer: image });
+    else await selectFile(page, '#carrierInput', '写真.' + ext, carrierMime, image);
     await selectFile(page, '#payloadInput', '日本語 データ.bin', 'application/octet-stream', fileBytes);
     await waitReady(page, '#embedButton');
+    assert.ok(await page.locator('#fitStatus.ok').isVisible(), 'capacity result is visible once both files are ready');
     if (compression === 'gzip') assert.match(await page.locator('#payloadCompression').innerText(), /GZIP/i);
     if (compression === 'none') assert.match(await page.locator('#payloadCompression').innerText(), /圧縮なし|no compression/i);
     if (phone) {
@@ -125,11 +148,12 @@ async function realRoundTrip(browser, file, { encrypted = false, phone = false, 
     await page.locator('#embedButton').click();
     await page.locator('#embedResult').waitFor({ state: 'visible', timeout: 120_000 });
     assert.match(await page.locator('#selfVerifyResult').innerText(), /SHA-256/);
+    if (phone) await assertCompactMobileSaveForm(page, '#outputFilename');
     await page.locator('#outputFilename').fill('画像にファイル');
     const png = await save(page, '#savePngButton');
     assert.equal(png.name, '画像にファイル.png');
     assert.equal(png.data.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', 'native PNG signature');
-    await putExtract(page, png.data, { mimeLess });
+    await putExtract(page, png.data, { mimeLess, fallback: phone });
     if (encrypted) {
       await page.locator('#extractPassword').fill('incorrect');
       await page.locator('#extractButton').click();
@@ -140,6 +164,7 @@ async function realRoundTrip(browser, file, { encrypted = false, phone = false, 
     await page.locator('#extractButton').click();
     await page.locator('#extractResult').waitFor({ state: 'visible', timeout: 120_000 });
     assert.equal(await page.locator('#recoveredOriginalName').innerText(), '日本語 データ.bin');
+    if (phone) await assertCompactMobileSaveForm(page, '#recoveredFilename');
     const recovered = await save(page, '#saveRecoveredButton');
     assert.equal(recovered.name, '日本語 データ.bin');
     assert.deepEqual(recovered.data, fileBytes, 'native downloaded payload is byte-exact');
