@@ -126,12 +126,14 @@ async function realRoundTrip(browser, file, { encrypted = false, phone = false, 
   const label = [file, carrierMime, fileBytes.length + 'B', encrypted ? 'encrypted' : 'plain', phone ? 'phone' : 'desktop', mimeLess ? 'no-mime' : 'normal'].join(' ');
   try {
     await page.goto(pathToFileURL(path.join(root, file)).href);
+    assert.equal(await page.locator('#fitStatus').isVisible(), false, 'no waiting hint before selecting files');
     const image = await makeCarrier(page, { mimeType: carrierMime });
     const ext = carrierMime === 'image/jpeg' ? 'jpg' : carrierMime === 'image/webp' ? 'webp' : 'png';
     if (phone) await chooseFallback(page, '#carrierFallbackButton', 'carrierFallbackInput', { name: '写真.' + ext, mimeType: carrierMime, buffer: image });
     else await selectFile(page, '#carrierInput', '写真.' + ext, carrierMime, image);
     await selectFile(page, '#payloadInput', '日本語 データ.bin', 'application/octet-stream', fileBytes);
     await waitReady(page, '#embedButton');
+    assert.ok(await page.locator('#fitStatus.ok').isVisible(), 'capacity result is visible once both files are ready');
     if (compression === 'gzip') assert.match(await page.locator('#payloadCompression').innerText(), /GZIP/i);
     if (compression === 'none') assert.match(await page.locator('#payloadCompression').innerText(), /圧縮なし|no compression/i);
     if (phone) {

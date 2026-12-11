@@ -132,12 +132,25 @@ for(const invalid of ['carrier','payload'])test(`${invalid} error survives indep
   const message=a.element('#embedError').textContent;assert.notEqual(message,'');gate.resolve();await pending;assert.equal(a.element('#embedError').textContent,message);assert.equal(a.element('#embedButton').disabled,true);
   await(invalid==='carrier'?a.selectCarrier(carrier()):a.selectPayload(payload()));bothReady(a);assert.equal(a.element('#embedError').textContent,'');
 });
+test('capacity status is shown only when both inputs allow a real result', async () => {
+  const a = harness(), status = a.element('#fitStatus');
+  assert.equal(status.hidden, true);
+  await a.selectCarrier(carrier());
+  assert.equal(status.hidden, true);
+  await a.selectPayload(payload());
+  assert.equal(status.hidden, false);
+  assert.equal(status.className, 'fit-status ok');
+  a.clear('payload');
+  assert.equal(status.hidden, true);
+  assert.equal(status.textContent, '');
+});
+
 test('invalid image, transparent carrier, empty payload, exact size limit and capacity remain enforced',async()=>{
   const a=harness();await a.selectCarrier(carrier('bad',null,{bad:true}));assert.equal(a.state.carrier,null);await a.selectCarrier(carrier('transparent',null,{imageData:pixels(64,64,false)}));assert.equal(a.state.carrier,null);
   await a.selectCarrier(carrier());await a.selectPayload(payload('empty',null,new Uint8Array()));bothReady(a);
   let read=false;await a.selectPayload(payload('oversize',null,undefined,{size:32*1024*1024+1,arrayBuffer:async()=>{read=true;return new ArrayBuffer(0);}}));assert.equal(read,false);assert.equal(a.state.payload,null);
   await a.selectPayload(payload('limit',null,new Uint8Array(32*1024*1024)));assert.equal(a.state.payload.bytes.byteLength,32*1024*1024);
-  const random=webcrypto.getRandomValues(new Uint8Array(4096));await a.selectPayload(payload('large',null,random));assert.equal(a.element('#embedButton').disabled,true);assert.equal(a.element('#fitStatus').className,'fit-status bad');
+  const random=webcrypto.getRandomValues(new Uint8Array(4096));await a.selectPayload(payload('large',null,random));assert.equal(a.element('#embedButton').disabled,true);assert.equal(a.element('#fitStatus').className,'fit-status bad');assert.equal(a.element('#fitStatus').hidden,false);
   await a.selectPayload(payload());a.element('#passwordProtectToggle').checked=true;a.element('#embedPassword').value='a';a.element('#embedPasswordConfirm').value='b';a.element('#embedPasswordConfirm').dispatch('input');assert.equal(a.element('#embedButton').disabled,true);
 });
 test('clearing carrier releases preview and both file picker values',async()=>{

@@ -4,6 +4,7 @@
 
 ## [1.0.5] - 2026-12-11
 
+- Remove the repeated capacity prompt; show the actual fit result after both files are selected.
 - Keep one card per step and result, without an outer workspace frame. Show file metrics in compact rows on phones and simplify Help disclosures.
 - Keep the filename field compact above the save button on narrow screens, for both PNG export and file recovery.
 - Make mobile image and PNG selection the primary action, with Choose from files kept as a separate fallback. Prevent the fallback from reopening the filtered photo picker.

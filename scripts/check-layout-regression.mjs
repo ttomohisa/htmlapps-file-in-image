@@ -156,3 +156,8 @@ test('each step has one frame without decorative nested frames', () => {
   assert.equal(rule('.filename-control').border, '1px solid var(--line)');
   assert.match(rule('.warning-box').border, /^1px solid /);
 });
+
+test('embed panel retains its accessible heading without the redundant capacity intro', () => {
+  assert.match(html, /id="embedPanel"[^>]*>\s*<h2 class="sr-only" data-i18n="embedTitle">/);
+  assert.doesNotMatch(html, /data-i18n="(?:embedBody|fitWaiting)"/);
+});
