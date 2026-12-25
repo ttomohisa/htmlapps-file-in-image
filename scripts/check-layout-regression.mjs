@@ -117,7 +117,7 @@ test('build information is the final Help body item with unique native disclosur
   const main = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1] || '';
   const help = html.match(/<dialog id="helpDialog"[^>]*>([\s\S]*?)<\/dialog>/)?.[1] || '';
   assert.doesNotMatch(main, /data-i18n="buildInfo"/);
-  assert.match(help, /<section class="info-section">\s*<details class="build-details">\s*<summary>[\s\S]*?<span data-i18n="buildInfo">[\s\S]*?<\/details>\s*<\/section>\s*<!-- APP:HELP:END -->\s*<\/div>\s*$/);
+  assert.match(help, /<section class="info-section">\s*<details data-bk-about class="build-details">\s*<summary>[\s\S]*?<span data-i18n="buildInfo">[\s\S]*?<\/details>\s*<\/section>\s*<!-- APP:HELP:END -->\s*<\/div>\s*$/);
   for (const id of ['buildVersion', 'builtAt', 'appLicenseText', 'footerVersion']) assert.equal(html.split(`id="${id}"`).length, 2, id);
   assert.doesNotMatch(css, /\.info-section\s*\{[^}]*display:\s*none/, 'build details remain available on phones');
 });

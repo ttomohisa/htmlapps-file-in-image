@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Place the version and app license in the desktop footer. Make version details, source and the license available offline in Help on phones and desktops.
+- Add a version-only copy action with a manual fallback when clipboard access is denied.
+
 ## [1.0.5] - 2026-12-11
 
 - Remove the repeated capacity prompt; show the actual fit result after both files are selected.

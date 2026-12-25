@@ -210,10 +210,10 @@ CPU-heavy adaptive image analysis, embedding, and extraction run in an embedded 
 
 ## 11. Mobile and accessibility
 
-- Hide the informational page footer and local-processing badge at the existing smartphone breakpoint (520px and below). The badge remains visible above that breakpoint; functional actions are unchanged.
+- Hide the informational page footer and local-processing badge at the existing smartphone breakpoint (820px and below). The badge remains visible above that breakpoint; functional actions are unchanged.
 - Help first displays concise Embed/Extract instructions, local-processing privacy, and warnings that PNG conversion/editing may destroy the payload, an unencrypted payload can be recovered by a recipient, and the password is required again for recovery. Format/size and capacity, compression, placement, SHA-256 self-check, clear-selection behavior, AES-256-GCM, offline operation, and MIT/third-party attribution remain readable in native keyboard-accessible disclosure sections. Reopening Help resets its internal scroll and disclosure state.
 - Keep the intro and embed headings available to assistive technology without showing duplicate titles. Show the fit result only when both files have loaded; omit the placeholder capacity prompt. On phones, show file picker actions without desktop drag-and-drop copy. Emphasize the filtered image/PNG picker; retain a separate, keyboard-accessible general file picker when the photo chooser cannot open an image.
-- App information (version, UTC build time, MIT license and notices) is the last item inside Help’s scrollable body and remains available at every width. Preserve its native details/summary, unique build-value IDs, and Japanese/English labels. Keyboard activation inside Help is not a backdrop click.
+- About this app (version, UTC build time, MIT license and notices) is the last item inside Help’s scrollable body and remains available at every width. Preserve its native details/summary, unique build-value IDs, and Japanese/English labels. Keyboard activation inside Help is not a backdrop click.
 - Keep the existing “Fully local processing” translation of 完全ローカル処理; unrelated privacy/footer wording is unchanged.
 
 Stable UI requirements include:
@@ -221,7 +221,7 @@ Stable UI requirements include:
 - Group each workflow step and the result in a single card without an outer workspace frame or separate metric boxes. Keep form inputs and warnings distinct, and show metrics as compact rows on narrow screens. Keep a visible drop target on desktop.
 - no horizontal scrolling at narrow smartphone widths
 - The header language button shows the target language: `EN` in Japanese and `JA` in English. Its accessible name and matching tooltip are `英語に切り替え` / `Switch to Japanese`.
-- The version is omitted from the header and shown as `vx.x.x` in App information and the footer. Preserve the `完全ローカル処理` / `Fully local processing` badge wording (desktop/tablet visible; phone-width hidden).
+- The version is omitted from the header and shown as `vx.x.x` in About this app and the footer. Preserve the `完全ローカル処理` / `Fully local processing` badge wording (desktop/tablet visible; phone-width hidden).
 - At widths up to 420 px, the app name may wrap without clipping. The existing language and Help controls must not shrink; wider-screen header styling is retained.
 - Only a native-modal Help dialog locks both document scrolling elements; a non-modal dialog does not activate the lock. Its existing flex shell keeps the header separate from the internally scrolling body, including short viewports and bottom safe areas. Close, Esc, and backdrop dismissal restore normal page scrolling through the dialog state.
 - approximately 44 px primary touch targets
@@ -263,7 +263,7 @@ It verifies:
 
 Selection regression runs the production application script with synthetic DOM, image/canvas, and Worker scheduling doubles. It covers independent overlaps, same-input replacement, Clear while selected/loading, error ownership, focus/localization, capacity/password validation, stale embedding/self-verification, and encrypted/unencrypted recovery. Native Web Crypto, GZIP, and unchanged Worker placement code run in these tests. They are source-level tests, not browser or native-PNG QA.
 
-`scripts/check-header-regression.mjs` executes the complete production script against a synthetic DOM boundary. It checks the EN / JA action target, matching localized accessible name and tooltip, repeated real clicks, saved-language reload, denied storage, version parity in App information and the footer, and unchanged local-processing badge. Run it directly, optionally passing either generated HTML variant. It does not claim browser layout coverage.
+`scripts/check-header-regression.mjs` executes the complete production script against a synthetic DOM boundary. It checks the EN / JA action target, matching localized accessible name and tooltip, repeated real clicks, saved-language reload, denied storage, version parity in About this app and the footer, and unchanged local-processing badge. Run it directly, optionally passing either generated HTML variant. It does not claim browser layout coverage.
 
 `scripts/check-layout-regression.mjs` checks CSS/markup contracts for the Help-only document lock, <=420 px title wrapping and nonshrinking controls, the existing bounded Help flex shell, 44 px controls, and unchanged shield/check privacy badge. Header regression also checks the bilingual Help scrolling explanation. Both scripts accept readable HTML or a self-extract wrapper and inspect the decoded application; the repository check runs them on source and, after building, root/readable/self-extract artifacts. These are not native geometry, wheel/touch, focus, or loaded-file acceptance tests.
 
@@ -303,3 +303,11 @@ Release artifacts must satisfy:
 ### Focused browser layout regression
 
 The existing unprivileged PR preview job installs pinned test-only Playwright 1.58.2 outside the repository and runs Chromium against readable, decoded self-extract, and root-download pages in Japanese and English. Cover desktop, the 520px boundary, narrow/short Help, keyboard disclosure and dismissal, final build-field reachability, badge/page overflow, console errors, and unexpected runtime network requests. Preserve four bounded screenshots and failure evidence. These targeted layout checks do not replace the separate main-flow release acceptance tests.
+
+## Offline application information
+
+- Keep the app title, language switch and Help in the header. Use the desktop footer for the version, the app license and the configured GitHub link. At 820 CSS pixels or less hide the informational footer, preserving controls and operational notices.
+- Finish Help with a collapsed **アプリ情報 / About this app** section. Show the same release version, a UTC build timestamp and the original license. Keep the source address readable offline. A repository link opens only at the user's request.
+- Copy only the public app name, version, build time, variant and source revision when available. If clipboard access fails, offer the same text for manual copying. Never read the clipboard or include file paths or user input in this operation.
+- Test both languages with a keyboard, a narrow viewport and a clean offline browser. Verify the last line of the license is reachable, Escape closes Help and keyboard focus returns to the trigger.
+- Keep `src/app-info.json` aligned with `LICENSE`, the repository configuration and the actual distributed components. The builder reads these files locally through `scripts/expand-app-info.ps1`. Review the original attribution, license, notice, applicable source and distribution terms before changing a component or its recorded digest. Bundled text hashes use UTF-8 without BOM, trimmed and with LF line endings.
