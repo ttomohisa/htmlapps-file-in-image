@@ -14,7 +14,7 @@ async function main() {
   try {
     for (const file of ['dist/index.html', 'dist/index.self-extract.html', 'file-in-image.html']) {
       for (const language of ['ja', 'en']) {
-        for (const [width, height] of [[1360, 900], [521, 568], [520, 568], [360, 640], [320, 568], [393, 252]]) {
+        for (const [width, height] of [[1360, 900], [821, 700], [820, 700], [521, 568], [520, 568], [360, 640], [320, 568], [393, 252]]) {
           const context = await browser.newContext({ viewport: { width, height }, locale: language, reducedMotion: 'reduce' });
           const page = await context.newPage();
           const errors = [], requests = [];
@@ -27,8 +27,8 @@ async function main() {
             await page.locator('#helpButton').waitFor();
             if (await page.locator('html').getAttribute('lang') !== language) await page.locator('#languageButton').click();
             assert.equal(await page.locator('[data-i18n="localBadge"]').textContent(), language === 'en' ? 'Fully local processing' : '完全ローカル処理', label);
-            assert.equal(await page.locator('.local-badge').isVisible(), width > 520, label + ': phone privacy badge visibility');
-            if (width > 520) {
+            assert.equal(await page.locator('.local-badge').isVisible(), width > 820, label + ': phone privacy badge visibility');
+            if (width > 820) {
               assert.ok(await page.locator('.local-badge').evaluate(el => {
                 const box = el.getBoundingClientRect();
                 const range = document.createRange();
@@ -38,7 +38,7 @@ async function main() {
               }), label + ': badge text fits');
             }
             assert.equal(await page.locator('main').locator(buildSelector).count(), 0, label);
-            assert.equal(await page.locator('footer').isVisible(), width > 520, label);
+            assert.equal(await page.locator('footer').isVisible(), width > 820, label);
 
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), label + ': page width');
 
@@ -114,8 +114,14 @@ async function main() {
 
             await body.evaluate(el => { el.scrollTop = el.scrollHeight; });
             const finalItem = page.locator('[data-i18n="helpThirdPartyFile"]');
+            // The shared About details now follow the license links.
+            await finalItem.scrollIntoViewIfNeeded();
             const finalBox = await finalItem.boundingBox(), bodyBox = await body.boundingBox();
             assert.ok(finalBox && bodyBox && finalBox.y >= bodyBox.y - 1 && finalBox.y + finalBox.height <= bodyBox.y + bodyBox.height + 1, label + ': final Help item reachable');
+            const aboutTitle = page.locator('#helpDialog [data-bk-about] > summary');
+            await aboutTitle.scrollIntoViewIfNeeded();
+            const summaryBox = await aboutTitle.boundingBox();
+            assert.ok(summaryBox && summaryBox.y >= bodyBox.y - 1 && summaryBox.y + summaryBox.height <= bodyBox.y + bodyBox.height + 1, label + ': About summary reachable');
             assert.ok(await body.evaluate(el => el.scrollWidth <= el.clientWidth + 1), label + ': Help width');
             const headerBox = await page.locator('#helpDialog .dialog-header').boundingBox();
             assert.ok(headerBox && headerBox.y >= 0 && headerBox.y + headerBox.height <= height, label + ': header visible');
