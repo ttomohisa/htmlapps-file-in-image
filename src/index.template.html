@@ -435,7 +435,7 @@
         <section class="step-card">
           <div class="step-head"><span class="step-number">1</span><div><h3 data-i18n="carrierTitle">画像を選択</h3><p data-i18n="carrierBody">PNG / JPEG / WebP。出力はPNGになります。</p></div></div>
           <div class="drop-zone" id="carrierDropZone">
-            <input class="file-picker" id="carrierInput" type="file" accept="image/png,image/jpeg,image/webp">
+            <input class="file-picker" id="carrierInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
             <input class="file-picker" id="carrierFallbackInput" type="file" hidden>
             <div class="drop-empty" id="carrierEmpty">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m5 17 5-5 4 4 2-2 3 3"/></svg>
@@ -457,7 +457,7 @@
         <section class="step-card">
           <div class="step-head"><span class="step-number">2</span><div><h3 data-i18n="payloadTitle">埋め込むファイルを選択</h3><p data-i18n="payloadBody">形式は問いません。1ファイル、最大32 MiBです。</p></div></div>
           <div class="drop-zone" id="payloadDropZone">
-            <input class="file-picker" id="payloadInput" type="file">
+            <input class="file-picker" id="payloadInput" type="file" hidden>
             <div class="drop-empty" id="payloadEmpty">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 13h6M9 17h4"/></svg>
               <strong class="drop-desktop-copy" data-i18n="dropFile">ファイルをここにドロップ</strong><span class="drop-desktop-copy" data-i18n="orChoose">または</span><button class="button subtle drop-choose-button" id="choosePayloadButton" type="button" data-file-picker-button data-i18n="choosePayload">埋め込むファイルを選択</button>
@@ -510,7 +510,7 @@
       <div class="step-card extract-source">
         <div class="workspace-head"><div><h2 data-i18n="extractTitle">画像からファイルを取り出す</h2><p data-i18n="extractBody">このツールで生成したPNGを選択します。</p></div></div>
         <div class="drop-zone" id="extractDropZone">
-          <input class="file-picker" id="extractInput" type="file" accept="image/png">
+          <input class="file-picker" id="extractInput" type="file" accept="image/png" hidden>
           <input class="file-picker" id="extractFallbackInput" type="file" hidden>
           <div class="drop-empty" id="extractEmpty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8M8 13h5"/><path d="m14 16 2 2 4-5"/></svg><strong class="drop-desktop-copy" data-i18n="dropEncoded">埋め込み済みPNGをここにドロップ</strong><span class="drop-desktop-copy" data-i18n="orChoose">または</span><button class="button subtle drop-choose-button" type="button" data-file-picker-button data-i18n="chooseEncoded">埋め込み済みPNGを選択</button><button type="button" id="extractFallbackButton" class="file-fallback-button" data-i18n="fileFallback">ファイルから選択</button></div>
           <div class="file-summary" id="extractSummary" hidden><div class="file-summary-main"><img class="thumb" id="extractThumb" alt=""><div class="file-copy"><span class="file-name" id="extractImageName"></span><div class="file-meta" id="extractImageMeta"></div></div></div><button class="button subtle" id="replaceExtractButton" type="button" data-i18n="replace">変更</button></div>
