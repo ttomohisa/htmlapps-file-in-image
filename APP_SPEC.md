@@ -5,7 +5,7 @@
 - **Name:** File in Image
 - **Japanese name:** 画像にファイルを埋め込む
 - **Slug:** `file-in-image`
-- **Current version:** v1.0.6
+- **Current version:** v1.0.7
 - **Repository:** `ttomohisa/htmlapps-file-in-image`
 - **Purpose:** Hide one arbitrary file inside image pixels and recover the original bytes later without uploading either file.
 - **Release artifacts:** `dist/index.html`, `dist/index.self-extract.html`, and generated repository-root `file-in-image.html`.
@@ -315,3 +315,7 @@ The existing unprivileged PR preview job installs pinned test-only Playwright 1.
 ## v1.0.6 — Interaction requirements
 
 Carrier, payload and extraction now uses the visible picker for keyboard input. Tab skips invisible controls. Enter or Space opens the picker once.
+
+## v1.0.7 — Interaction requirements
+
+Keep the Clear selection button visible below the sticky header when moving backward with the keyboard.
