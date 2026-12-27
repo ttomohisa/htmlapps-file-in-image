@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.7] - 2026-12-28
+
+- Keep the Clear selection button visible below the sticky header when moving backward with the keyboard.
+
 ## [1.0.6] - 2026-12-26
 
 - Carrier, payload and extraction now uses the visible picker for keyboard input. Tab skips invisible controls. Enter or Space opens the picker once.

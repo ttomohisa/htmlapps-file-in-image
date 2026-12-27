@@ -161,3 +161,7 @@ test('embed panel retains its accessible heading without the redundant capacity 
   assert.match(html, /id="embedPanel"[^>]*>\s*<h2 class="sr-only" data-i18n="embedTitle">/);
   assert.doesNotMatch(html, /data-i18n="(?:embedBody|fitWaiting)"/);
 });
+
+test('keyboard scrolling leaves room for the sticky header and focus ring', () => {
+  assert.match(block('html {'),/scroll-padding-top:\s*calc\(var\(--header-height\) \+ 12px \+ env\(safe-area-inset-top\)\)/);
+});
