@@ -5,7 +5,7 @@
 - **Name:** File in Image
 - **Japanese name:** 画像にファイルを埋め込む
 - **Slug:** `file-in-image`
-- **Current version:** v1.0.7
+- **Current version:** v1.0.8
 - **Repository:** `ttomohisa/htmlapps-file-in-image`
 - **Purpose:** Hide one arbitrary file inside image pixels and recover the original bytes later without uploading either file.
 - **Release artifacts:** `dist/index.html`, `dist/index.self-extract.html`, and generated repository-root `file-in-image.html`.
@@ -208,9 +208,15 @@ CPU-heavy adaptive image analysis, embedding, and extraction run in an embedded 
 - Input-local loading labels and the shared loading summary remain accurate while either input is pending. An independent completion does not dismiss the other input's current error.
 - Clear returns keyboard focus to that input's Choose button. Existing approximately 44 px button targets apply.
 
+### Clear selection in Extract
+
+- Enable **Clear selection** while the PNG is loading, selected, or being recovered, and after a failed selection. Disable it when Extract is empty.
+- Clearing or replacing the PNG invalidates pending reads and recovery, releases the preview URL, resets the masked password field, and removes errors, progress, recovered bytes and filenames. Keep Extract and Save disabled until their prerequisites are met again.
+- Clear returns focus to **Choose encoded PNG**. Late results cannot restore a cleared or superseded selection. Embed inputs, generated PNGs and files on disk are unaffected.
+
 ## 11. Mobile and accessibility
 
-- Hide the informational page footer and local-processing badge at the existing smartphone breakpoint (820px and below). The badge remains visible above that breakpoint; functional actions are unchanged.
+- Hide the informational page footer and local-processing badge at 820 CSS pixels and below. Show both above that breakpoint.
 - Help first displays concise Embed/Extract instructions, local-processing privacy, and warnings that PNG conversion/editing may destroy the payload, an unencrypted payload can be recovered by a recipient, and the password is required again for recovery. Format/size and capacity, compression, placement, SHA-256 self-check, clear-selection behavior, AES-256-GCM, offline operation, and MIT/third-party attribution remain readable in native keyboard-accessible disclosure sections. Reopening Help resets its internal scroll and disclosure state.
 - Keep the intro and embed headings available to assistive technology without showing duplicate titles. Show the fit result only when both files have loaded; omit the placeholder capacity prompt. On phones, show file picker actions without desktop drag-and-drop copy. Emphasize the filtered image/PNG picker; retain a separate, keyboard-accessible general file picker when the photo chooser cannot open an image.
 - About this app (version, UTC build time, MIT license and notices) is the last item inside Help’s scrollable body and remains available at every width. Preserve its native details/summary, unique build-value IDs, and Japanese/English labels. Keyboard activation inside Help is not a backdrop click.
@@ -221,16 +227,18 @@ Stable UI requirements include:
 - Group each workflow step and the result in a single card without an outer workspace frame or separate metric boxes. Keep form inputs and warnings distinct, and show metrics as compact rows on narrow screens. Keep a visible drop target on desktop.
 - no horizontal scrolling at narrow smartphone widths
 - The header language button shows the target language: `EN` in Japanese and `JA` in English. Its accessible name and matching tooltip are `英語に切り替え` / `Switch to Japanese`.
-- The version is omitted from the header and shown as `vx.x.x` in About this app and the footer. Preserve the `完全ローカル処理` / `Fully local processing` badge wording (desktop/tablet visible; phone-width hidden).
+- The version is omitted from the header and shown as `vx.x.x` in About this app and the footer. Preserve the `完全ローカル処理` / `Fully local processing` badge wording.
 - At widths up to 420 px, the app name may wrap without clipping. The existing language and Help controls must not shrink; wider-screen header styling is retained.
 - Only a native-modal Help dialog locks both document scrolling elements; a non-modal dialog does not activate the lock. Its existing flex shell keeps the header separate from the internally scrolling body, including short viewports and bottom safe areas. Close, Esc, and backdrop dismissal restore normal page scrolling through the dialog state.
-- approximately 44 px primary touch targets
+- approximately 44 px primary touch targets, including a Help close button at least 44 × 44 CSS pixels
 - safe-area-aware header/footer/dialog layout
 - 16 px mobile password/filename inputs
 - stacked save forms keep filename fields at content height with a 44 px minimum input target
+- at 820 px and below, show save feedback below the active result card, clear of the filename field and Save button
 - long filename handling
 - compact selected-file drop zones with replacement Drag & Drop
-- accept PNG extraction inputs whose File MIME type is unknown/empty, while rejecting explicitly non-PNG types
+- accept PNG extraction inputs whose File MIME type is unknown/empty. For explicit non-PNG types, direct the user to a PNG created by File in Image. Keep the PNG/JPEG/WebP guidance for Embed.
+- on protected PNG selection and authentication failure, focus the password field and keep it fully visible below the sticky header, including at 393 × 252. Select the rejected password for replacement.
 - reject a declared BKFI body larger than available opaque-pixel capacity before allocating the extraction body
 - invalidate active extraction when its password changes, clear previous recovered bytes before each retry, and revoke obsolete extract previews
 - prefix Windows reserved device filenames and sanitize fallback download names before saving
@@ -283,7 +291,8 @@ Release artifacts must satisfy:
 
 - repository check passes
 - format, selection, header, and layout regressions pass
-- native desktop/narrow/short-viewport Help checks cover outside-wheel page locking, internal last-item reachability, close/Esc/backdrop behavior, and focus return; verify both languages and unclipped title at 320 px
+- native desktop/narrow/short-viewport Help checks cover outside-wheel page locking, internal last-item reachability, close/Esc/backdrop behavior, and focus return. Verify both languages and unclipped title at 320 px.
+- check password focus after selection and retry, keyboard clearing, and unobstructed PNG and recovered file saves in Japanese and English on narrow screens
 - main file flows and generated-file integrity remain separate release checks, not implied by empty-state/Help/header audit coverage
 - readable standalone verification passes
 - self-extract verification passes
@@ -302,7 +311,7 @@ Release artifacts must satisfy:
 
 ### Focused browser layout regression
 
-The existing unprivileged PR preview job installs pinned test-only Playwright 1.58.2 outside the repository and runs Chromium against readable, decoded self-extract, and root-download pages in Japanese and English. Cover desktop, the 520px boundary, narrow/short Help, keyboard disclosure and dismissal, final build-field reachability, badge/page overflow, console errors, and unexpected runtime network requests. Preserve four bounded screenshots and failure evidence. These targeted layout checks do not replace the separate main-flow release acceptance tests.
+The existing unprivileged PR preview job installs pinned test-only Playwright 1.58.2 outside the repository and runs Chromium against readable, decoded self-extract, and root-download pages in Japanese and English. Cover desktop, the 820/821 px badge and footer boundary, the 520/521 px compact header and Help layout, narrow/short Help, keyboard disclosure and dismissal, final build-field reachability, badge/page overflow, console errors, and unexpected runtime network requests. Preserve four bounded screenshots and failure evidence. These targeted layout checks do not replace the separate main-flow release acceptance tests.
 
 ## Offline application information
 

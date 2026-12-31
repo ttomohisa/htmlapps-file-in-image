@@ -48,17 +48,41 @@ async function waitReady(page, selector, timeout = 90_000) {
     return el && !el.disabled;
   }, selector, { timeout });
 }
-async function save(page, buttonId) {
+async function save(page, buttonId, touch = false) {
   const event = page.waitForEvent('download', { timeout: 45_000 });
-  await page.locator(buttonId).click();
+  if (touch) await page.locator(buttonId).tap();
+  else await page.locator(buttonId).click();
   const download = await event;
+  if (page.viewportSize().width <= 820) {
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('#appToast')).opacity === '1', undefined, { timeout: 3_000 });
+    const bounds = await page.locator(buttonId).evaluate(button => {
+      const toast = document.querySelector('#appToast.show');
+      const form = button.closest('.export-row').getBoundingClientRect();
+      const notice = toast?.getBoundingClientRect();
+      return { message: toast?.textContent, formBottom: form.bottom, top: notice?.top, bottom: notice?.bottom, height: innerHeight };
+    });
+    assert.ok(bounds.message && bounds.formBottom <= bounds.top && bounds.top >= 0 &&
+      bounds.bottom > bounds.top && bounds.bottom <= bounds.height,
+      `Save feedback must be visible below the filename and button: ${JSON.stringify(bounds)}`);
+  }
   const location = await download.path();
   assert.ok(location, 'browser download path must exist');
   return { name: download.suggestedFilename(), data: readFileSync(location) };
 }
-async function putExtract(page, png, { mimeLess = false, fallback = false } = {}) {
+async function putExtract(page, png, { mimeLess = false, fallback = false, keyboard = false } = {}) {
   await page.locator('#extractTab').click();
-  if (mimeLess) {
+  if (keyboard) {
+    // Register before Tab so Chromium can enable file chooser interception before Enter.
+    const opened = page.waitForEvent('filechooser');
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'chooseExtractButton');
+    await page.keyboard.press('Enter');
+    const chooser = await opened;
+    assert.equal(await chooser.element().getAttribute('id'), 'extractInput');
+    // Start at the top so the browser cannot leave a focused password below a short viewport.
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+    await chooser.setFiles({ name: 'locked.png', mimeType: 'image/png', buffer: png });
+  } else if (mimeLess) {
     await page.evaluate(bytes => {
       const file = new File([Uint8Array.from(atob(bytes), c => c.charCodeAt(0))], 'embedded.png', { type: '' });
       const transfer = new DataTransfer(); transfer.items.add(file);
@@ -113,19 +137,34 @@ async function assertCompactMobileSaveForm(page, selector) {
     layout.labelGap >= 0 && layout.labelGap <= 8 && layout.buttonGap >= 0 && layout.buttonGap <= 12,
     `Mobile filename and save button should be compact and tappable: ${JSON.stringify(layout)}`);
 }
-async function realRoundTrip(browser, file, { encrypted = false, phone = false, mimeLess = false, carrierMime = 'image/png', fileBytes = payload, compression = null } = {}) {
+async function assertFocusedInView(page, id) {
+  const layout = await page.locator('#' + id).evaluate(input => {
+    const { top, bottom } = input.getBoundingClientRect();
+    return { focus: document.activeElement.id, top, bottom, header: document.querySelector('.app-header').getBoundingClientRect().bottom, height: innerHeight };
+  });
+  assert.equal(layout.focus, id);
+  assert.ok(layout.top >= layout.header && layout.bottom <= layout.height && layout.bottom > layout.top,
+    `${id} must be visible below the header: ${JSON.stringify(layout)}`);
+}
+async function realRoundTrip(browser, file, {
+  encrypted = false, viewport = { width: 1280, height: 900 }, short = false, language = 'ja',
+  mimeLess = false, carrierMime = 'image/png', fileBytes = payload, compression = null
+} = {}) {
+  const phone = viewport.width <= 767;
   const context = await browser.newContext({
-    acceptDownloads: true, locale: 'ja-JP',
-    viewport: phone ? { width: 360, height: 740 } : { width: 1280, height: 900 },
+    acceptDownloads: true, locale: language, viewport, isMobile: phone, hasTouch: phone,
     reducedMotion: 'reduce',
   });
   const page = await context.newPage();
   const failures = [], requests = [];
   page.on('pageerror', e => failures.push(e.message));
+  page.on('console', message => { if (message.type() === 'error') failures.push(message.text()); });
   page.on('request', request => { if (/^https?:/i.test(request.url())) requests.push(request.url()); });
-  const label = [file, carrierMime, fileBytes.length + 'B', encrypted ? 'encrypted' : 'plain', phone ? 'phone' : 'desktop', mimeLess ? 'no-mime' : 'normal'].join(' ');
+  const label = [file, language, carrierMime, fileBytes.length + 'B', encrypted ? 'encrypted' : 'plain', viewport.width + 'px', mimeLess ? 'no-mime' : 'normal'].join(' ');
   try {
     await page.goto(pathToFileURL(path.join(root, file)).href);
+    await page.locator('#helpButton').waitFor();
+    assert.equal(await page.locator('html').getAttribute('lang'), language);
     assert.equal(await page.locator('#fitStatus').isVisible(), false, 'no waiting hint before selecting files');
     const image = await makeCarrier(page, { mimeType: carrierMime });
     const ext = carrierMime === 'image/jpeg' ? 'jpg' : carrierMime === 'image/webp' ? 'webp' : 'png';
@@ -149,37 +188,58 @@ async function realRoundTrip(browser, file, { encrypted = false, phone = false, 
     await page.locator('#embedResult').waitFor({ state: 'visible', timeout: 120_000 });
     assert.match(await page.locator('#selfVerifyResult').innerText(), /SHA-256/);
     if (phone) await assertCompactMobileSaveForm(page, '#outputFilename');
-    await page.locator('#outputFilename').fill('画像にファイル');
-    const png = await save(page, '#savePngButton');
+    await page.locator('#outputFilename').fill(phone ? '画像にファイル.png' : '画像にファイル');
+    const png = await save(page, '#savePngButton', phone);
     assert.equal(png.name, '画像にファイル.png');
     assert.equal(png.data.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', 'native PNG signature');
-    await putExtract(page, png.data, { mimeLess, fallback: phone });
+    if (short) await page.setViewportSize({ width: 393, height: 252 });
+    await putExtract(page, png.data, { mimeLess, fallback: phone && !short, keyboard: short });
     if (encrypted) {
-      await page.locator('#extractPassword').fill('incorrect');
-      await page.locator('#extractButton').click();
+      await assertFocusedInView(page, 'extractPassword');
+      await page.keyboard.type('incorrect');
+      await page.keyboard.press('Tab'); // Password visibility toggle.
+      await page.keyboard.press('Tab');
+      await assertFocusedInView(page, 'extractButton');
+      await page.keyboard.press('Enter');
       await page.locator('#extractError').waitFor({ state: 'visible', timeout: 90_000 });
+      await assertFocusedInView(page, 'extractPassword');
       assert.equal(await page.locator('#extractResult').isVisible(), false, 'wrong password must never release data');
-      await page.locator('#extractPassword').fill(password);
+      await page.keyboard.insertText(password);
+      assert.equal(await page.locator('#extractPassword').inputValue(), password, 'typing replaces the rejected password');
     }
-    await page.locator('#extractButton').click();
+    if (short) await page.setViewportSize(viewport);
+    if (phone) await page.locator('#extractButton').tap();
+    else await page.locator('#extractButton').click();
     await page.locator('#extractResult').waitFor({ state: 'visible', timeout: 120_000 });
     assert.equal(await page.locator('#recoveredOriginalName').innerText(), '日本語 データ.bin');
     if (phone) await assertCompactMobileSaveForm(page, '#recoveredFilename');
-    const recovered = await save(page, '#saveRecoveredButton');
+    const recovered = await save(page, '#saveRecoveredButton', phone);
     assert.equal(recovered.name, '日本語 データ.bin');
     assert.deepEqual(recovered.data, fileBytes, 'native downloaded payload is byte-exact');
     if (encrypted) {
       await page.locator('#recoveredFilename').fill('CON.txt');
-      const renamed = await save(page, '#saveRecoveredButton');
+      const renamed = await save(page, '#saveRecoveredButton', phone);
       assert.equal(renamed.name, 'file-CON.txt', 'reserved Windows basename must be prefixed');
       assert.deepEqual(renamed.data, fileBytes, 'renaming must not alter recovered bytes');
+      await page.locator('#extractPassword').focus();
+      await page.keyboard.press('Shift+Tab');
+      await assertFocusedInView(page, 'clearExtractButton');
+      await page.keyboard.press('Space');
+      await assertFocusedInView(page, 'chooseExtractButton');
+      for (const id of ['extractSummary','extractPasswordBox','extractError','extractResult']) {
+        assert.equal(await page.locator('#' + id).isVisible(), false, id + ' hidden after clearing');
+      }
+      assert.equal(await page.locator('#extractPassword').inputValue(), '');
+      assert.equal(await page.locator('#clearExtractButton').isDisabled(), true);
+      assert.equal(await page.locator('#saveRecoveredButton').isDisabled(), true);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     }
     assert.deepEqual(failures, [], 'browser page errors');
     assert.deepEqual(requests, [], 'unexpected application network requests');
     console.log('PASS native round trip: ' + label);
     return png.data;
   } catch (error) {
-    await page.screenshot({ path: path.join(out, 'failure-' + file.replace(/[^a-z0-9]/ig, '-') + '-' + (encrypted?'protected':'plain') + '-' + (phone?'phone':'desktop') + '.png'), fullPage: true }).catch(() => {});
+    await page.screenshot({ path: path.join(out, 'failure-' + label.replace(/[^a-z0-9]/ig, '-') + '.png'), fullPage: true }).catch(() => {});
     throw new Error(label + ': ' + error.stack);
   } finally {
     await context.close();
@@ -233,7 +293,10 @@ async function negativeCases(browser) {
   const browser=await chromium.launch();
   try {
     for(const artifact of artifacts) await realRoundTrip(browser,artifact,{mimeLess:artifact===artifacts[0]});
-    await realRoundTrip(browser,artifacts[0],{encrypted:true,phone:true});
+    for (const language of ['ja','en']) {
+      await realRoundTrip(browser, artifacts[0], { encrypted: true, viewport: { width: 320, height: 568 }, language });
+      await realRoundTrip(browser, artifacts[0], { encrypted: true, viewport: { width: 390, height: 740 }, language, short: true });
+    }
     await realRoundTrip(browser,artifacts[0],{carrierMime:'image/jpeg',fileBytes:Buffer.alloc(8192,65),compression:'gzip'});
     await realRoundTrip(browser,artifacts[0],{carrierMime:'image/webp',fileBytes:randomBytes(8192),compression:'none'});
     await realRoundTrip(browser,artifacts[0],{fileBytes:Buffer.alloc(0)});

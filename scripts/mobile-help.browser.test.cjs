@@ -65,6 +65,8 @@ async function main() {
             }
             await page.locator('#embedTab').click();
             await page.locator('#helpButton').click();
+            const close = await page.locator('#closeHelpButton').boundingBox();
+            assert.ok(close && close.width >= 44 && close.height >= 44, label + ': Help close target');
             const body = page.locator('#helpDialog .dialog-body');
             assert.ok(await body.evaluate(el => Boolean(el.lastElementChild.querySelector('summary [data-i18n="buildInfo"]'))), label);
             assert.equal(await page.locator(buildSelector).count(), 1, label);
@@ -135,6 +137,7 @@ async function main() {
             assert.equal(await page.evaluate(() => scrollY), beforeScroll, label + ': background locked');
             await page.keyboard.press('Escape');
             assert.equal(await page.locator('#helpDialog').isVisible(), false, label + ': Escape');
+            assert.equal(await page.evaluate(() => document.activeElement.id), 'helpButton', label + ': Escape restores focus');
             await page.locator('#helpButton').click();
             assert.equal(await body.evaluate(el => el.scrollTop), 0, label + ': Help resets to top on reopen');
             for (let i = 0; i < 3; i++) {
