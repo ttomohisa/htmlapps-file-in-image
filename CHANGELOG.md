@@ -1,15 +1,21 @@
 # Changelog
 
+## [1.0.8] - 2027-01-01
+
+- Keep the password field visible below the sticky header when opening a protected PNG and retrying an incorrect password.
+- In Extract, ask for a File in Image PNG when the selected file has an explicit non-PNG type. A PNG with no reported MIME type still works.
+- Add Clear selection to Extract. It cancels pending work, clears the preview, password, errors and recovered file, and returns focus to the PNG picker.
+- Show save confirmations below the result card at widths up to 820 px. Increase the Help close target to 44 × 44 px.
+- Align the documentation and layout tests with the 820 px badge and footer breakpoint. Cover short screens, mobile saves and keyboard recovery in both languages.
+
 ## [1.0.7] - 2026-12-28
 
 - Keep the Clear selection button visible below the sticky header when moving backward with the keyboard.
 
 ## [1.0.6] - 2026-12-26
 
-- Carrier, payload and extraction now uses the visible picker for keyboard input. Tab skips invisible controls. Enter or Space opens the picker once.
-
-## [Unreleased]
-
+- Use the visible picker for keyboard input in Embed and Extract. Tab skips invisible controls. Enter or Space opens the picker once.
+- Hide the local-processing badge and informational footer at 820 px and below.
 - Place the version and app license in the desktop footer. Make version details, source and the license available offline in Help on phones and desktops.
 - Add a version-only copy action with a manual fallback when clipboard access is denied.
 
@@ -25,9 +31,9 @@
 
 ## [1.0.4] - 2026-11-11
 
-- Hide the informational footer at 520px and below and move existing build details to the end of Help, available at every width.
+- Hide the informational footer on phones and move existing build details to the end of Help, available at every width.
 - Preserve keyboard disclosure access without accidental backdrop dismissal; keep functional controls and existing local-processing wording unchanged.
-- Hide the existing local-processing badge at 520px and below, retaining the full desktop badge and Help privacy explanation.
+- Hide the local-processing badge on phones, retaining the full desktop badge and Help privacy explanation.
 - Allow recovery when a PNG's browser-provided MIME type is empty; continue rejecting explicitly non-PNG MIME types.
 - Reject corrupted BKFI body lengths that exceed the decoded carrier's pixel capacity before extraction starts.
 - Stop in-flight recovery when the extraction password changes, clear stale recovered results before retry, and release obsolete extracted-image previews.
@@ -55,15 +61,12 @@
 - Normalize the canonical app icon to `#16624f` with exact 25% background corner radii, preserving existing artwork and padding.
 - Keep the app header, favicon, and generated standalone variants synchronized.
 
-## Unreleased
+## 1.0.1 - 2026-10-06
 
 - Add localized Clear selection controls for the carrier and payload, including pending loads, while retaining the other input and password settings.
 - Fix overlapping carrier/payload preparation silently discarding an independently selected input. Keep same-input latest-wins behavior and invalidate stale generated output.
 - Preserve input loading/error feedback, release cleared carrier previews, and restore keyboard focus to Choose.
 - Add deterministic synthetic selection/cancellation and recovery regressions to the repository check. Binary formats, crypto, compression, placement, and local-only processing are unchanged.
-
-## 1.0.1 - 2026-10-06
-
 - Standardize the header language action as EN / JA and match its tooltip to the localized accessible name.
 - Keep the existing responsive layout, canonical vx.x.x version badge, and fully local processing copy; bump the app patch version once.
 - Add runtime regressions for both languages, repeated toggles, persisted-language reload, denied storage, and both standalone artifacts.

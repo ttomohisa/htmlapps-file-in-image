@@ -11,7 +11,7 @@ if (html.includes('id="self-extract-payload"')) {
   assert.ok(payload, 'self-extract wrapper contains a payload');
   html = gunzipSync(Buffer.from(payload[1].replace(/\s/g, ''), 'base64')).toString('utf8');
 }
-const css = html.match(/<style>([\s\S]*?)<\/style>/)?.[1];
+const css = html.match(/<style>([\s\S]*?)<\/style>/)?.[1].replace(/\/\*[\s\S]*?\*\//g, '');
 assert.ok(css, 'application styles exist');
 
 function block(start, source = css) {
@@ -82,7 +82,7 @@ test('Help retains its bounded flex shell, sibling header, and internal scroll o
   assert.match(html, /data-i18n="helpOffline"[^>]*>[\s\S]*?<!-- APP:HELP:END -->\s*<\/div>\s*<\/dialog>/);
 });
 
-test('existing 44px language, Help, and close targets are preserved', () => {
+test('language, Help, and close buttons have 44px targets', () => {
   assert.equal(rule('.language-button')['min-width'], '44px');
   assert.equal(rule('.language-button')['min-height'], '44px');
   assert.equal(rule('.icon-button').width, '44px');
@@ -90,6 +90,9 @@ test('existing 44px language, Help, and close targets are preserved', () => {
   assert.equal(rule('.header-icon-button').width, '44px');
   assert.equal(rule('.header-icon-button').height, '44px');
   assert.match(html, /class="dialog-close" id="closeHelpButton"/);
+  assert.equal(rule('.dialog-close').width, '44px');
+  assert.equal(rule('.dialog-close').height, '44px');
+  assert.equal(rule('.dialog-close').flex, 'none');
 });
 
 test('local-only privacy badge keeps its shield/check artwork and network policy', () => {
@@ -101,16 +104,21 @@ test('local-only privacy badge keeps its shield/check artwork and network policy
   assert.match(html, /connect-src 'none'/);
 });
 
-test('local privacy badge is hidden only at the 520px phone breakpoint', () => {
-  const mobile = block('@media (max-width: 520px)');
-  assert.equal(rule('.local-badge', mobile).display, 'none');
-  assert.notEqual(rule('.local-badge').display, 'none');
-  assert.match(html, /data-i18n="localBadge"/);
+test('the privacy badge and informational footer share the 820px breakpoint', () => {
+  const compact = block('@media (max-width: 820px)');
+  assert.equal(rule('.local-badge, [data-bk-footer]', compact).display, 'none');
+  assert.equal(rule('.local-badge').display, 'inline-flex');
+  assert.equal(rule('[data-bk-footer]').display, 'block');
+  assert.match(html, /<footer data-bk-footer>/);
+  assert.doesNotMatch(block('@media (max-width: 520px)'), /\.local-badge|\bfooter\b/);
 });
 
-test('page footer is hidden only at the existing 520px phone breakpoint', () => {
-  assert.equal(rule('footer', block('@media (max-width: 520px)')).display, 'none');
-  assert.notEqual(rule('footer').display, 'none');
+test('save notifications use the space below the result on compact screens', () => {
+  const compact = block('@media (max-width: 820px)');
+  assert.equal(rule('.app-toast').position, 'fixed');
+  assert.equal(rule('.app-toast', compact).position, 'static');
+  assert.match(rule('.app-toast', compact)['scroll-margin-bottom'], /safe-area-inset-bottom/);
+  assert.match(rule('.export-row .button', compact)['scroll-margin-bottom'], /safe-area-inset-bottom/);
 });
 
 test('build information is the final Help body item with unique native disclosure values', () => {

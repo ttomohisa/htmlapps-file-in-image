@@ -18,10 +18,10 @@ GitHub Pages delivers the initial HTML. After it loads, image decoding, GZIP, en
 
 ## Features
 
-The header language button shows its target (`EN` / `JA`) with a localized accessible name and tooltip. The version is shown in Help and in the desktop footer. The “Fully local processing” badge remains visible on larger screens and is hidden on phone-width screens (520 px and below); Help retains the privacy explanation.
+The header language button shows its target (`EN` / `JA`) with a localized accessible name and tooltip. At widths of 820 px or less, the “Fully local processing” badge and footer are hidden. Help always includes the privacy explanation and app version.
 
 - **Hide one arbitrary file inside an image** — Use a PNG, JPEG, or WebP carrier and save the result as PNG.
-- **Clear either selected input** — Remove the image or payload while keeping the other input and password settings, even during loading.
+- **Clear a selection** — Remove one input in Embed or reset Extract, even while the file is loading.
 - **Check real capacity before embedding** — Capacity is calculated from fully opaque RGB pixels and the actual prepared payload size.
 - **Compress only when it helps** — The complete inner container is GZIP-compressed only when that makes it smaller.
 - **Optional password protection** — Protect the embedded data, including the original filename, with PBKDF2-HMAC-SHA-256 and AES-256-GCM.
@@ -64,11 +64,13 @@ Use **Clear selection** below either picker to remove only that input, including
 ### Recover a file
 
 1. Switch to **Extract**.
-2. Choose or drop a PNG created by File in Image.
-3. Enter the password if the image is protected.
+2. Choose or drop the original PNG created by File in Image. JPEG and WebP are supported only as carrier images in Embed.
+3. If the PNG is protected, the password field comes into view. After an incorrect password, type again to replace it.
 4. Select **Extract file**.
 5. The app verifies the embedded SHA-256 digest before enabling Save.
 6. Edit the recovered filename if needed and save the file.
+
+**Clear selection** returns focus to **Choose encoded PNG**. It stops any pending read or recovery and clears the preview, password, errors and recovered file. Files on your device and your work in Embed stay intact.
 
 ### Password visibility
 
@@ -77,6 +79,8 @@ Each password field has a show/hide button. Turning password protection off, or 
 ### Help and narrow screens
 
 If an image does not open from the phone’s photo picker, use **Choose from files** instead.
+
+At 820 px or less, the save confirmation appears below the result card so you can still edit the filename or save again.
 
 Open Help with the question-mark button beside the language switcher. **About this app** shows the version, UTC build time, and license. The first screen shows short Embed/Extract instructions, privacy, and essential sharing warnings. Supported formats and encryption details have separate disclosure sections. Reopening Help resets scrolling and disclosures. The background page stays still while Help scrolls internally; Close, Esc, and the backdrop dismiss it. At widths up to 420 px, the app name may wrap while the language and Help buttons keep their existing size.
 

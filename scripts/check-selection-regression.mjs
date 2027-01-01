@@ -52,7 +52,7 @@ function harness() {
       setAttribute(k,v){attrs.set(k,String(v));},getAttribute:k=>attrs.get(k),removeAttribute(k){attrs.delete(k);if(k==='src')this.src='';},
       addEventListener(k,fn){const a=listeners.get(k)||[];a.push(fn);listeners.set(k,a);},
       dispatch(k,event={}){for(const fn of listeners.get(k)||[])fn({stopPropagation(){},preventDefault(){},target:el,...event});},
-      click(){if(!this.disabled)this.dispatch('click');},focus(){focus=selector;},select(){},closest(){return el;},querySelector:s=>element(`${selector} ${s}`),showModal(){},close(){}};
+      click(){if(!this.disabled)this.dispatch('click');},focus(){focus=selector;},select(){},scrollIntoView(){},closest(){return el;},querySelector:s=>element(`${selector} ${s}`),showModal(){},close(){}};
     elements.set(selector,el);return el;
   }
   // Index relevant static attributes so the actual event handlers and translations run.
@@ -90,7 +90,7 @@ function harness() {
   }
   const factory=new Function('document','URL','Image','ImageData','Worker','crypto','window','localStorage','navigator','setTimeout','clearTimeout',script+`
     return {state,selectCarrier,selectPayload,runEmbed,selectExtractImage,runExtract,element:$,t,applyLanguage,
-      clear:kind=>{const button=$('#clear'+(kind==='carrier'?'Carrier':'Payload')+'Button');button.click();},
+      clear:kind=>$('#clear'+kind[0].toUpperCase()+kind.slice(1)+'Button').click(),
       generation:()=>generation,sanitizeFullFilename};`);
   const api=factory(document,URL,Image,ImageData,Worker,webcrypto,{addEventListener(){}},{getItem(){return null;},setItem(){}},{language:'en'},()=>0,()=>{});
   return {...api,controls,urls,revoked,downloads,workers,focus:()=>focus};
@@ -157,8 +157,10 @@ test('clearing carrier releases preview and both file picker values',async()=>{
   const a=harness();await ready(a);const url=a.element('#carrierThumb').src;assert(a.urls.has(url));a.element('#carrierInput').value='fake';a.element('#payloadInput').value='fake';a.clear('carrier');a.clear('payload');assert(a.revoked.includes(url));assert(!a.urls.has(url));assert.equal(a.element('#carrierInput').value,'');assert.equal(a.element('#payloadInput').value,'');
 });
 test('clear controls have localized specific names, disabled empty state, and native button semantics',()=>{
-  const a=harness();for(const kind of ['Carrier','Payload']){assert(new RegExp(`<button[^>]+id="clear${kind}Button"[^>]+type="button"`).test(source),`Missing clear ${kind} button`);assert.equal(a.element(`#clear${kind}Button`).disabled,true);assert(a.element(`#clear${kind}Button`).getAttribute('aria-label'));}
+  const a=harness();for(const kind of ['Carrier','Payload','Extract']){assert(new RegExp(`<button[^>]+id="clear${kind}Button"[^>]+type="button"`).test(source),`Missing clear ${kind} button`);assert.equal(a.element(`#clear${kind}Button`).disabled,true);assert(a.element(`#clear${kind}Button`).getAttribute('aria-label'));}
+  assert.equal(a.element('#clearExtractButton').getAttribute('aria-label'),'Clear encoded PNG selection');
   assert.match(a.element('#clearCarrierButton').getAttribute('aria-label'),/carrier/i);a.element('#languageButton').click();assert.match(a.element('#clearCarrierButton').getAttribute('aria-label'),/画像/);assert.match(a.element('#clearPayloadButton').getAttribute('aria-label'),/ファイル/);assert.match(source,/\.button\.subtle\s*\{[^}]*min-height:\s*44px/);
+  assert.equal(a.element('#clearExtractButton').getAttribute('aria-label'),'埋め込み済みPNGの選択を解除');
 });
 for(const boundary of ['worker','png','verify'])for(const kind of ['carrier','payload'])test(`clear ${kind} during ${boundary} prevents stale Save, then fresh embed succeeds`,async()=>{
   const a=harness();await ready(a);const gate=deferred();a.controls[`${boundary}Gate`]=gate;const pending=a.runEmbed();await until(()=>boundary==='worker'?a.workers.length>0:boundary==='png'?a.controls.pngStarted:a.controls.verifyStarted);
@@ -171,6 +173,107 @@ for(const encrypted of [false,true])test(`${encrypted?'encrypted':'plain'} round
   const blob=a.state.encodedBlob;blob.name='encoded.png';await a.selectExtractImage(blob);if(encrypted)a.element('#extractPassword').value='test password';await a.runExtract();assert.deepEqual(Array.from(a.state.recovered.fileBytes),[11,22,33]);assert.equal(a.state.recovered.filename,'message.bin');
 });
 
+
+function assertExtractCleared(a) {
+  assert.equal(a.state.extractImage,null);
+  assert.equal(a.state.recovered,null);
+  assert.equal(a.element('#extractDropZone').classList.contains('has-file'),false);
+  assert.equal(a.element('#extractDropZone').getAttribute('aria-busy'),'false');
+  assert.equal(a.element('#extractPanel').getAttribute('aria-busy'),'false');
+  assert.equal(a.element('#extractEmpty').hidden,false);
+  for(const id of ['extractSummary','extractPasswordBox','extractResult','extractError','extractProgress','cancelExtractButton'])
+    assert.equal(a.element('#'+id).hidden,true,id);
+  for(const id of ['extractButton','clearExtractButton','saveRecoveredButton'])
+    assert.equal(a.element('#'+id).disabled,true,id);
+  for(const id of ['extractInput','extractFallbackInput','extractPassword','recoveredFilename'])
+    assert.equal(a.element('#'+id).value,'',id);
+  for(const id of ['extractLoadStatus','extractStatus','extractImageName','extractImageMeta','extractError','recoveredOriginalName','recoveredSize','hashResult'])
+    assert.equal(a.element('#'+id).textContent,'',id);
+  assert.equal(a.element('#extractThumb').src,'');
+  assert.equal(a.element('#extractPassword').type,'password');
+  assert.equal(a.focus(),'#chooseExtractButton');
+}
+
+test('Extract requests only PNG for explicit non-PNG MIME types in both languages',async()=>{
+  const a=harness();
+  for(const [extract,embed] of [
+    ['Choose a PNG created by File in Image.','Choose a PNG, JPEG, or WebP image.'],
+    ['File in Imageで作成したPNGを選択してください。','PNG、JPEG、WebP画像を選択してください。']
+  ]) {
+    for(const type of ['image/jpeg','image/webp','text/plain']) {
+      await a.selectExtractImage(carrier('wrong.png',null,{type}));
+      assert.equal(a.element('#extractError').textContent,extract);
+      assert.equal(a.element('#extractButton').disabled,true);
+      a.clear('extract');
+      assertExtractCleared(a);
+    }
+    await a.selectCarrier(carrier('unsupported.gif',null,{type:'image/gif'}));
+    assert.equal(a.element('#embedError').textContent,embed);
+    a.element('#languageButton').click();
+  }
+});
+
+test('clearing a pending PNG ignores late decode success and failure, even after reselection',async()=>{
+  const a=harness();
+  await ready(a); await a.runEmbed();
+  const imageData=a.state.encodedBlob.imageData;
+  for(const bad of [false,true]) for(const reselect of [false,true]) {
+    const gate=deferred();
+    const pending=a.selectExtractImage(carrier('old.png',gate,{imageData,bad}));
+    assert.equal(a.element('#clearExtractButton').disabled,false);
+    assert.equal(a.element('#extractDropZone').getAttribute('aria-busy'),'true');
+    assert.equal(a.element('#extractLoadStatus').textContent,a.t('readingImage'));
+    a.clear('extract');
+    assertExtractCleared(a);
+    if(reselect) await a.selectExtractImage(carrier('new.png',null,{imageData}));
+    gate.resolve(); await pending;
+    if(reselect) {
+      assert.equal(a.state.extractImage.file.name,'new.png');
+      assert.equal(a.element('#extractError').hidden,true);
+      assert.equal(a.element('#clearExtractButton').disabled,false);
+    } else assertExtractCleared(a);
+  }
+});
+
+test('clearing Extract cancels an active Worker and leaves the generated PNG available',async()=>{
+  const a=harness();
+  await ready(a); await a.runEmbed();
+  const encoded=a.state.encodedBlob;
+  await a.selectExtractImage(carrier('encoded.png',null,{imageData:encoded.imageData}));
+  const priorWorkers=a.workers.length,gate=deferred();
+  a.controls.workerGate=gate;
+  const pending=a.runExtract();
+  await until(()=>a.workers.length>priorWorkers);
+  a.clear('extract');
+  assert.equal(a.workers.at(-1).terminated,true);
+  gate.resolve(); await pending;
+  assertExtractCleared(a);
+  assert.equal(a.state.encodedBlob,encoded);
+  assert.equal(a.element('#savePngButton').disabled,false);
+});
+
+test('clearing a recovered file releases its preview, entered password and download state',async()=>{
+  const a=harness();
+  await ready(a);
+  a.element('#passwordProtectToggle').checked=true;
+  a.element('#embedPassword').value=a.element('#embedPasswordConfirm').value='secret';
+  await a.runEmbed();
+  a.element('#extractTab').click();
+  await a.selectExtractImage(carrier('locked.png',null,{imageData:a.state.encodedBlob.imageData}));
+  const preview=a.element('#extractThumb').src;
+  assert.equal(a.focus(),'#extractPassword');
+  a.element('#extractPassword').value='secret';
+  a.element('#extractPassword').type='text';
+  await a.runExtract();
+  assert.equal(a.element('#saveRecoveredButton').disabled,false);
+  assert.equal(a.element('#recoveredFilename').value,'payload.bin');
+  a.clear('extract');
+  assertExtractCleared(a);
+  assert.ok(a.revoked.includes(preview));
+  assert.equal(a.element('#embedPassword').value,'secret');
+  a.element('#saveRecoveredButton').click();
+  assert.equal(a.downloads.length,0);
+});
 
 test('PNG files with missing MIME information can still be recovered',async()=>{
   const a=harness();await ready(a);await a.runEmbed();
